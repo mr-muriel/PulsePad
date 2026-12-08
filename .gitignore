@@ -1,0 +1,17 @@
+# сборка
+bin/
+obj/
+dist/
+release/
+*.user
+*.suo
+.vs/
+.idea/
+*.DotSettings.user
+
+# данные программы (звуки, настройки) — личное
+data/
+
+# нативная сборка
+native/*.o
+native/*.exe

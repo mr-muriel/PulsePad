@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Версия из тега
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          "VERSION_ARGS=-p:Version=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Сборка PulsePad
+        run: dotnet publish PulsePad.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true ${{ env.VERSION_ARGS }} -o dist
+
+      - name: Сборка установщика
+        run: dotnet build Installer/PulsePadSetup.csproj -c Release ${{ env.VERSION_ARGS }} -o release
+
+      - name: Файлы для скачивания
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item release/PulsePad-Setup.exe out/
+          Copy-Item dist/PulsePad.exe out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PulsePad
+          path: out/*
+
+      - name: Релиз
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

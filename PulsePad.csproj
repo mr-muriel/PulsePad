@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>PulsePad</AssemblyName>
+    <RootNamespace>DazzlePad</RootNamespace>
+    <ApplicationIcon>Assets\pulsepad.ico</ApplicationIcon>
+    <Version>4.0.1</Version>
+    <Product>PulsePad</Product>
+    <Description>Саундборд с откатом голоса</Description>
+    <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Assets\pulsepad.ico" />
+    <None Remove="Assets\DazzleApo.dll" />
+    <EmbeddedResource Include="Assets\DazzleApo.dll" LogicalName="DazzleApo.dll" />
+    <EmbeddedResource Include="Assets\DazzleHook.dll" LogicalName="DazzleHook.dll" />
+    <None Include="native\**" />
+    <Compile Remove="native\**" />
+    <Compile Remove="Installer\**" />
+    <None Remove="Installer\**" />
+    <EmbeddedResource Remove="Installer\**" />
+    <Resource Include="Assets\pulsepad.ico" />
+  </ItemGroup>
+
+</Project>

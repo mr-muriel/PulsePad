@@ -1,0 +1,4 @@
+LIBRARY DazzleApo
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

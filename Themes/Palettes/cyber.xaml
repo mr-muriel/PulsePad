@@ -1,0 +1,72 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Тема «Киберпанк» (сгенерировано) -->
+    <sys:String x:Key="ThemeName">Киберпанк</sys:String>
+    <sys:Boolean x:Key="ThemeIsDark">True</sys:Boolean>
+
+    <Color x:Key="BgColor">#0B0A12</Color>
+    <Color x:Key="PanelColor">#13111D</Color>
+    <Color x:Key="PanelAltColor">#1B1828</Color>
+    <Color x:Key="HoverColor">#252135</Color>
+    <Color x:Key="LineColor">#2E2940</Color>
+    <Color x:Key="TextColor">#F3EFFF</Color>
+    <Color x:Key="MutedColor">#958CB0</Color>
+    <Color x:Key="AccentColor">#FF2A6D</Color>
+    <Color x:Key="Accent2Color">#FCEE0A</Color>
+    <Color x:Key="DangerColor">#FF3B3B</Color>
+    <Color x:Key="WarnColor">#FCEE0A</Color>
+    <Color x:Key="OnAccentColor">#FFFFFF</Color>
+    <Color x:Key="TrackColor">#342F46</Color>
+    <Color x:Key="WaveBgColor">#0F0E18</Color>
+
+    <SolidColorBrush x:Key="BgBrush" Color="#0B0A12"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#13111D"/>
+    <SolidColorBrush x:Key="PanelAltBrush" Color="#1B1828"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#252135"/>
+    <SolidColorBrush x:Key="LineBrush" Color="#2E2940"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#F3EFFF"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#958CB0"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#FF2A6D"/>
+    <SolidColorBrush x:Key="Accent2Brush" Color="#FCEE0A"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF3B3B"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="#FCEE0A"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FavBrush" Color="#FFC857"/>
+
+    <SolidColorBrush x:Key="OverlayBrush" Color="#16FFFFFF"/>
+    <SolidColorBrush x:Key="OverlayStrongBrush" Color="#28FFFFFF"/>
+    <SolidColorBrush x:Key="SoftBrush" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="TrackBrush" Color="#342F46"/>
+    <SolidColorBrush x:Key="KnobBrush" Color="#958CB0"/>
+    <SolidColorBrush x:Key="ThumbBrush" Color="#2EFFFFFF"/>
+    <SolidColorBrush x:Key="ThumbHoverBrush" Color="#55FFFFFF"/>
+    <SolidColorBrush x:Key="SelectedItemBrush" Color="#22FF2A6D"/>
+    <SolidColorBrush x:Key="DialogBorderBrush" Color="#66FF2A6D"/>
+    <SolidColorBrush x:Key="CardTintBorderBrush" Color="#40FF2A6D"/>
+    <SolidColorBrush x:Key="ToastBrush" Color="#F21B1828"/>
+    <SolidColorBrush x:Key="ScrimBrush" Color="#D90B0A12"/>
+    <SolidColorBrush x:Key="WaveBgBrush" Color="#0F0E18"/>
+    <SolidColorBrush x:Key="BannerBgBrush" Color="#1CFCEE0A"/>
+    <SolidColorBrush x:Key="BannerBorderBrush" Color="#60FCEE0A"/>
+    <SolidColorBrush x:Key="BannerTextBrush" Color="#FDF678"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#2AFF3B3B"/>
+    <SolidColorBrush x:Key="DangerSoftBorderBrush" Color="#60FF3B3B"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF8989"/>
+
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF2A6D" Offset="0"/>
+        <GradientStop Color="#FCEE0A" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientH" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#FF2A6D" Offset="0"/>
+        <GradientStop Color="#FCEE0A" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardTintBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#26FF2A6D" Offset="0"/>
+        <GradientStop Color="#0CFCEE0A" Offset="1"/>
+    </LinearGradientBrush>
+
+    <DropShadowEffect x:Key="GlowEffect" Color="#FF2A6D" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/>
+    <DropShadowEffect x:Key="TileGlowEffect" Color="#FF2A6D" BlurRadius="18" ShadowDepth="0" Opacity="0.9"/>
+</ResourceDictionary>

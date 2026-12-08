@@ -1,0 +1,252 @@
+<Window x:Class="DazzlePad.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:DazzlePad.Controls"
+        Title="Настройки" Width="700" Height="760"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,14,0,6"/>
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource H2}">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+    </Window.Resources>
+
+    <Border Style="{StaticResource DialogRoot}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="26,18,18,8" Background="Transparent" MouseLeftButtonDown="Drag_MouseDown">
+                <Button DockPanel.Dock="Right" Style="{StaticResource TitleBtn}" Content="&#xE8BB;" IsCancel="True"/>
+                <TextBlock Text="Настройки" Style="{StaticResource H1}" FontSize="22" VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,6,20,6">
+                <StackPanel>
+                    <!-- ========== оформление ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🎨  Оформление" Style="{StaticResource Section}"/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,10" Text="Тема применяется сразу — можно просто пощёлкать."/>
+                            <WrapPanel x:Name="ThemePanel"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== куда выводить ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="📤  Куда выводить звуки" Style="{StaticResource Section}"/>
+                            <WrapPanel Margin="0,12,0,0">
+                                <RadioButton x:Name="OutMic" Style="{StaticResource Chip}" GroupName="out" Content="🎙  В приложения (как Soundpad)" Checked="OutMode_Checked" Margin="0,0,8,8"/>
+                                <RadioButton x:Name="OutCable" Style="{StaticResource Chip}" GroupName="out" Content="🔌  Через виртуальный кабель (VB-Cable)" Checked="OutMode_Checked" Margin="0,0,8,8"/>
+                            </WrapPanel>
+
+                            <StackPanel x:Name="MicModePanel" Margin="0,6,0,0">
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5"
+                                           Text="Как в Soundpad: PulsePad встраивается в выбранные приложения и подмешивает звуки прямо в то, что они слышат с вашего микрофона. В Discord и играх оставьте свой обычный микрофон. Кабель, драйверы и права администратора не нужны."/>
+                                <DockPanel Margin="0,14,0,6">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Content="＋  Приложение" Click="AddHookApp_Click" Padding="8,4"/>
+                                    <TextBlock Text="Куда подмешивать" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource PanelAltBrush}" Padding="6,4">
+                                    <StackPanel x:Name="HookList"/>
+                                </Border>
+                                <DockPanel Margin="2,12,0,0">
+                                    <TextBlock Text="Состояние:" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Top"/>
+                                    <TextBlock x:Name="ApoStatus" Margin="8,0,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" FontSize="12" Margin="0,10,0,0"
+                                           Text="Если звонок уже шёл, когда PulsePad подключился, — перезайдите в голосовой канал. Игру, запущенную от администратора, PulsePad видит, только если сам запущен от администратора. Античиты некоторых онлайн-игр могут не пустить."/>
+                                <Button Style="{StaticResource GhostBtn}" Content="📄  Журнал" Click="ApoLog_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+
+                                <Border x:Name="OldApoPanel" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource WarnBrush}" Padding="12,10" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource WarnBrush}"
+                                                   Text="В микрофонах Windows остался старый модуль PulsePad (из версий 3.0–3.1). Он больше не нужен и может мешать микрофону — удалите его."/>
+                                        <Button x:Name="RemoveApoBtn" Content="Удалить старый модуль из микрофонов" Click="RemoveApo_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock x:Name="CableModeHint" Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5" Margin="0,6,0,0"
+                                       Text="Звуки и голос идут в виртуальный кабель VB-Cable. В Discord, игре или OBS выберите микрофоном «CABLE Output (VB-Audio Virtual Cable)»."/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== устройства ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🎚  Устройства" Style="{StaticResource Section}"/>
+                            <TextBlock Text="Микрофон (ваш голос — для отката и индикатора)" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="MicCombo" DisplayMemberPath="Display"/>
+
+                            <StackPanel x:Name="CablePanel">
+                            <TextBlock Text="Виртуальный кабель — это слышат собеседники" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="CableCombo" DisplayMemberPath="Display"/>
+                            <Button Content="Скачать VB-Cable (бесплатно) ↗" Style="{StaticResource GhostBtn}" HorizontalAlignment="Left"
+                                    Foreground="{DynamicResource Accent2Brush}" Padding="0,8" Click="VbCable_Click"/>
+
+                            </StackPanel>
+
+                            <TextBlock Text="Наушники / колонки — чтобы слышать звуки самому" Style="{StaticResource Label}" Margin="0,4,0,6"/>
+                            <ComboBox x:Name="MonCombo" DisplayMemberPath="Display"/>
+                            <CheckBox x:Name="MonEnabled" Content="Слышать звуки в наушниках" Margin="0,12,0,0"/>
+
+                            <StackPanel x:Name="CablePanel2">
+                            <CheckBox x:Name="ExclusiveBox" Content="Не пускать эфир в демонстрацию экрана Discord" Margin="0,16,0,0"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" Margin="50,4,0,0"
+                                       Text="PulsePad занимает кабель в эксклюзивном режиме, мимо общего микшера Windows. Тогда при демонстрации экрана зрители не слышат ваш микрофон второй раз и своё эхо. Выключайте, только если кабель нужен ещё какой-то программе на вывод."/>
+
+                            <CheckBox x:Name="MicOvBox" Content="Сразу в микрофон Windows" Margin="0,16,0,0"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" Margin="50,4,0,0"
+                                       Text="PulsePad сделает виртуальный кабель микрофоном Windows по умолчанию. Discord, игры и всё, где выбран «микрофон по умолчанию», сразу услышат и голос, и звуки — ничего не надо переключать в самих приложениях. Ваш настоящий микрофон продолжит работать через PulsePad. При выходе прежний микрофон вернётся."/>
+                            </StackPanel>
+
+                            <DockPanel Margin="0,16,0,6">
+                                <TextBlock x:Name="GainText" DockPanel.Dock="Right" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="Усиление микрофона" Style="{StaticResource Muted}" FontSize="13"/>
+                            </DockPanel>
+                            <Slider x:Name="GainSlider" Minimum="0" Maximum="3" ValueChanged="Any_Changed"/>
+
+                            <TextBlock Text="Задержка вывода" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="LatencyCombo" DisplayMemberPath="Value" SelectedValuePath="Key"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== откат ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="⟲  Откат голоса" Style="{StaticResource Section}"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" Margin="0,4,0,0"
+                                       Text="Программа постоянно держит в памяти последние секунды микрофона (на диск ничего не пишется, пока вы не нажмёте «Сохранить»)."/>
+                            <CheckBox x:Name="ReplayEnabled" Content="Вести буфер отката" Margin="0,14,0,0"/>
+
+                            <DockPanel Margin="0,16,0,6">
+                                <TextBlock x:Name="BufText" DockPanel.Dock="Right" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="Длина буфера" Style="{StaticResource Muted}" FontSize="13"/>
+                            </DockPanel>
+                            <Slider x:Name="BufSlider" Minimum="15" Maximum="300" TickFrequency="15" IsSnapToTickEnabled="True" ValueChanged="Any_Changed"/>
+
+                            <DockPanel Margin="0,16,0,6">
+                                <TextBlock x:Name="QuickText" DockPanel.Dock="Right" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="Быстрый откат по горячей клавише" Style="{StaticResource Muted}" FontSize="13"/>
+                            </DockPanel>
+                            <Slider x:Name="QuickSlider" Minimum="3" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Any_Changed"/>
+
+                            <TextBlock Text="Что писать в откат (то же самое — галочками в окне отката)" Style="{StaticResource Label}"/>
+                            <WrapPanel>
+                                <CheckBox x:Name="PickMic" Style="{StaticResource CheckChip}" Content="🎙  Мой микрофон"/>
+                                <CheckBox x:Name="PickSys" Style="{StaticResource CheckChip}" Content="🔊  Весь звук ПК" Click="PickSys_Click"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="Звуки определённых приложений" Style="{StaticResource Label}" Margin="0,8,0,2"/>
+                            <TextBlock x:Name="AppsHint" Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,8"
+                                       Text="Например, только Discord или только игра. Отмеченные приложения пишутся, когда «Весь звук ПК» выключен."/>
+                            <WrapPanel x:Name="AppsPanel"/>
+                            <Button Content="＋  Добавить приложение" HorizontalAlignment="Left" Click="AddApp_Click" Margin="0,2,0,0"/>
+
+                            <CheckBox x:Name="AutoAppsBox" Margin="0,14,0,0" Click="AutoApps_Click"
+                                      Content="✨  Каждое приложение со звуком — на свою дорожку, само (как в NVIDIA)"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" FontSize="12" Margin="26,4,0,0"
+                                       Text="Добавлять ничего не нужно: всё, что играет звук (Discord, игра, браузер…), пишется отдельно. В окне отката и в редакторе такие приложения можно включать и выключать по одному — даже если записан «Весь звук ПК». Немного больше памяти: до ~25 МБ на приложение при буфере 2 мин."/>
+                            <WrapPanel x:Name="IgnorePanel" Margin="26,6,0,0"/>
+
+                            <TextBlock Text="Откуда брать «Весь звук ПК»" Style="{StaticResource Label}" Margin="0,18,0,6"/>
+                            <ComboBox x:Name="SysDevCombo"/>
+
+                            <CheckBox x:Name="NormalizeBox" Content="Выравнивать громкость откатов" Margin="0,14,0,0"/>
+
+                            <DockPanel Margin="0,16,0,6">
+                                <TextBlock x:Name="MaxText" DockPanel.Dock="Right" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="Хранить откатов (старые удаляются; избранные и с хоткеем — никогда)" Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"/>
+                            </DockPanel>
+                            <Slider x:Name="MaxSlider" Minimum="0" Maximum="300" TickFrequency="10" IsSnapToTickEnabled="True" ValueChanged="Any_Changed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== хоткеи ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🎮  Поверх игры (как в NVIDIA)" Style="{StaticResource Section}"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,10"
+                                       Text="Работает поверх игр в оконном режиме и «полноэкранном без рамки». В эксклюзивном полноэкранном режиме Windows не даёт ничего показать поверх игры — переключите игру в «без рамки»."/>
+                            <CheckBox x:Name="OverlayToastBox" Content="Уведомления в углу экрана: «Откат сохранён», голос вкл/выкл…"/>
+                            <TextBlock Text="Угол уведомлений" Style="{StaticResource Label}"/>
+                            <WrapPanel x:Name="ToastCornerPanel"/>
+                            <TextBlock Text="Значок «⟲ ОТКАТ» — буфер пишется" Style="{StaticResource Label}"/>
+                            <WrapPanel x:Name="IndicatorModePanel"/>
+                            <TextBlock Text="Угол значка" Style="{StaticResource Label}"/>
+                            <WrapPanel x:Name="IndicatorCornerPanel"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" FontSize="12" Margin="0,10,0,0"
+                                       Text="Панель-оверлей (сохранить откат, эфир, источники, плеер, последние откаты) — горячая клавиша «Оверлей поверх игры» ниже, по умолчанию Alt+X. Alt+Z занят приложением NVIDIA."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="⌨  Глобальные горячие клавиши" Style="{StaticResource Section}"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" Margin="0,4,0,4"
+                                       Text="Работают везде — в игре, в Discord, со свёрнутым окном. Хоткеи отдельных звуков задаются правым кликом по звуку → «Изменить»."/>
+                            <Grid x:Name="HotkeyGrid">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== синхронизация ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="☁  Синхронизация (ПК ↔ ноутбук)" Style="{StaticResource Section}"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5"
+                                       Text="Всё про библиотеку лежит в папке OneDrive и само приезжает на другой компьютер: звуки и откаты, категории (какой звук в какой лежит, их порядок и значки), избранное, порядок звуков, обрезки и монтаж, хоткеи звуков, громкость, цвета и обложки. Включите на обоих компьютерах с одной и той же папкой."/>
+                            <CheckBox x:Name="SyncSettingsBox" Margin="0,12,0,0"
+                                      Content="Синхронизировать и настройки: тема и свои темы, горячие клавиши, откат, плеер, вид"/>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" FontSize="12" Margin="26,4,0,0"
+                                       Text="Микрофон, наушники, кабель, режим вывода, задержка и громкости у каждого компьютера свои — их не трогаем."/>
+                            <DockPanel Margin="0,12,0,0">
+                                <TextBlock Text="Сейчас:" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Top"/>
+                                <TextBlock x:Name="SyncStatus" Margin="8,0,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </DockPanel>
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button x:Name="SyncOneDriveBtn" Content="☁  Включить через OneDrive" Click="SyncOneDrive_Click" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,8"/>
+                                <Button x:Name="SyncPickBtn" Content="📁  Другая папка…" Click="SyncPick_Click" Style="{StaticResource GhostBtn}" Margin="0,0,8,8"/>
+                                <Button x:Name="SyncOffBtn" Content="Выключить" Click="SyncOff_Click" Style="{StaticResource GhostBtn}" Margin="0,0,8,8"/>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18" FontSize="12" Margin="0,4,0,0"
+                                       Text="Важно: в OneDrive щёлкните правой кнопкой по папке PulsePad → «Всегда сохранять на этом устройстве», иначе звук может начать играть с задержкой (OneDrive будет скачивать его в момент нажатия). Удалённые звуки 30 дней лежат в корзине PulsePad (папка data\trash)."/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ========== поведение ========== -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="⚙  Поведение" Style="{StaticResource Section}"/>
+                            <TextBlock Text="Повторное нажатие на играющий звук" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="RetriggerCombo" DisplayMemberPath="Value" SelectedValuePath="Key"/>
+                            <CheckBox x:Name="TrayBox" Content="Крестик сворачивает в трей (хоткеи продолжают работать)" Margin="0,16,0,0"/>
+                            <CheckBox x:Name="MinimizedBox" Content="Запускаться свёрнутым в трей" Margin="0,12,0,0"/>
+                            <CheckBox x:Name="AutostartBox" Content="Запускать вместе с Windows" Margin="0,12,0,0"/>
+                            <Button Content="📂  Открыть папку с данными" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OpenData_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="26,12,26,20">
+                <Button Style="{StaticResource GhostBtn}" Content="Отмена" Click="Cancel_Click"/>
+                <Button Style="{StaticResource PrimaryBtn}" Content="Сохранить" Click="Save_Click" Margin="10,0,0,0" Padding="24,9"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

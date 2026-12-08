@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0e16"/>
+      <stop offset="1" stop-color="#121a2c"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e8cff"/>
+      <stop offset="1" stop-color="#50cdff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2e8cff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#2e8cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" rx="28" fill="url(#bg)"/>
+  <ellipse cx="640" cy="200" rx="520" ry="190" fill="url(#glow)"/>
+
+  <!-- волна -->
+  <g fill="url(#acc)" opacity="0.22">
+    <rect x="70"  y="170" width="10" height="60"  rx="5"/>
+    <rect x="94"  y="140" width="10" height="120" rx="5"/>
+    <rect x="118" y="185" width="10" height="30"  rx="5"/>
+    <rect x="142" y="120" width="10" height="160" rx="5"/>
+    <rect x="166" y="160" width="10" height="80"  rx="5"/>
+    <rect x="190" y="100" width="10" height="200" rx="5"/>
+    <rect x="214" y="150" width="10" height="100" rx="5"/>
+    <rect x="238" y="175" width="10" height="50"  rx="5"/>
+    <rect x="1032" y="175" width="10" height="50"  rx="5"/>
+    <rect x="1056" y="150" width="10" height="100" rx="5"/>
+    <rect x="1080" y="100" width="10" height="200" rx="5"/>
+    <rect x="1104" y="160" width="10" height="80"  rx="5"/>
+    <rect x="1128" y="120" width="10" height="160" rx="5"/>
+    <rect x="1152" y="185" width="10" height="30"  rx="5"/>
+    <rect x="1176" y="140" width="10" height="120" rx="5"/>
+    <rect x="1200" y="170" width="10" height="60"  rx="5"/>
+  </g>
+
+  <!-- значок -->
+  <g transform="translate(282,140)">
+    <rect width="120" height="120" rx="30" fill="url(#acc)"/>
+    <g fill="#ffffff">
+      <rect x="24" y="50" width="10" height="20" rx="5"/>
+      <rect x="41" y="34" width="10" height="52" rx="5"/>
+      <rect x="58" y="22" width="10" height="76" rx="5"/>
+      <rect x="75" y="38" width="10" height="44" rx="5"/>
+      <rect x="92" y="52" width="10" height="16" rx="5"/>
+    </g>
+  </g>
+
+  <!-- название -->
+  <text x="432" y="222" font-family="Segoe UI Black, Arial Black, Helvetica, sans-serif" font-weight="900" font-size="86" letter-spacing="2">
+    <tspan fill="#ffffff">PULSE</tspan><tspan fill="url(#acc)">PAD</tspan>
+  </text>
+  <text x="436" y="268" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#9aa3b8">
+    Саундборд с мгновенным повтором голоса
+  </text>
+</svg>
