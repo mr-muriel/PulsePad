@@ -3,127 +3,125 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:DazzlePad.Controls"
         xmlns:v="clr-namespace:DazzlePad.Views"
-        Title="PulsePad" Width="1260" Height="800" MinWidth="940" MinHeight="620"
+        Title="PulsePad" Width="1260" Height="800" MinWidth="1100" MinHeight="640"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="13"
         WindowStartupLocation="CenterScreen" AllowDrop="True"
         Icon="/Assets/pulsepad.ico" UseLayoutRounding="True">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="60" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
-        <!-- пункт категории в боковой панели -->
+        <!-- пункт библиотеки или категории в боковой панели -->
         <DataTemplate x:Key="CatTemplate">
             <Grid Background="Transparent">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="27"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Icon}" Foreground="{Binding IconBrush}" FontSize="13" VerticalAlignment="Center"
-                           Visibility="{Binding HasGlyph, Converter={StaticResource BoolVis}}"/>
+                <c:Icon Kind="{Binding IconKind}" Foreground="{Binding IconBrush}" Size="17" HorizontalAlignment="Left"/>
+                <TextBlock Text="{Binding Icon}" FontSize="14" VerticalAlignment="Center"/>
                 <Border Width="18" Height="18" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Center"
                         Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}">
                     <Border.Background>
                         <ImageBrush ImageSource="{Binding IconImage}" Stretch="UniformToFill"/>
                     </Border.Background>
                 </Border>
-                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                <Border Grid.Column="2" Background="{DynamicResource SoftBrush}" CornerRadius="8" Padding="7,1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
-                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
             </Grid>
         </DataTemplate>
 
-        <!-- плитка звука -->
+        <!-- пэд: цвет звука — это цвет самого пэда; пока звук играет, пэд заливается слева направо -->
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type v:TileVM}">
             <Grid x:Name="Card" Cursor="Hand" Background="Transparent" ToolTip="{Binding CategoryText}"
                   MouseLeftButtonDown="Tile_LeftDown" MouseMove="Tile_MouseMove"
                   MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp"
                   AllowDrop="True" DragOver="Tile_DragOver" DragLeave="Tile_DragLeave" Drop="Tile_Drop">
-                <Border x:Name="Bg" CornerRadius="14" Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"/>
-                <Border CornerRadius="14" Background="{Binding Glow}" IsHitTestVisible="False"/>
-                <!-- обложка: картинка на всю плитку и затемнение снизу, чтобы читался текст -->
-                <Border CornerRadius="14" IsHitTestVisible="False" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
+                <Border CornerRadius="10" Background="{Binding PadBrush}"/>
+                <!-- обложка и затемнение снизу, чтобы читался текст -->
+                <Border CornerRadius="10" IsHitTestVisible="False" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
                     <Border.Background>
                         <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/>
                     </Border.Background>
                 </Border>
-                <Border x:Name="CoverShade" CornerRadius="14" IsHitTestVisible="False" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
+                <Border CornerRadius="10" IsHitTestVisible="False" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#2A000000" Offset="0"/>
+                            <GradientStop Color="#40000000" Offset="0"/>
                             <GradientStop Color="#66000000" Offset="0.45"/>
-                            <GradientStop Color="#E0000000" Offset="1"/>
+                            <GradientStop Color="#D8000000" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
                 </Border>
-                <Border x:Name="PlayBorder" CornerRadius="14" BorderBrush="{DynamicResource AccentGradient}" BorderThickness="2" Opacity="0" IsHitTestVisible="False"/>
-                <Border Width="4" HorizontalAlignment="Left" Margin="0,20" CornerRadius="0,3,3,0" Background="{Binding Accent}" IsHitTestVisible="False"/>
+                <Border x:Name="Lit" CornerRadius="10" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="{Binding LitColor}" Offset="0"/>
+                            <GradientStop Color="{Binding LitColor}" Offset="{Binding Progress}"/>
+                            <GradientStop Color="Transparent" Offset="{Binding Progress}"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border x:Name="Hover" CornerRadius="10" Background="{DynamicResource OverlayBrush}" Opacity="0" IsHitTestVisible="False"/>
+                <Border x:Name="Ring" CornerRadius="10" BorderThickness="2" BorderBrush="{Binding Accent}" Visibility="Collapsed" IsHitTestVisible="False"/>
 
-                <Grid Margin="16,12,14,14" IsHitTestVisible="False">
+                <Grid Margin="13,11,13,11" IsHitTestVisible="False">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Grid>
+                    <DockPanel LastChildFill="False" Height="22">
+                        <c:Icon x:Name="PlayGlyph" Kind="play-fill" Size="14" Foreground="{Binding Ink}"/>
+                        <Border DockPanel.Dock="Right" Background="{DynamicResource OverlayStrongBrush}" CornerRadius="5" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding HasHotkey, Converter={StaticResource BoolVis}}">
+                            <TextBlock x:Name="KeyText" Text="{Binding HotkeyText}" FontSize="11.5" FontWeight="Medium"/>
+                        </Border>
+                        <c:Icon DockPanel.Dock="Right" Kind="star-fill" Size="14" Foreground="{DynamicResource FavBrush}" Margin="6,0,0,0"
+                                Visibility="{Binding Favorite, Converter={StaticResource BoolVis}}"/>
+                        <c:Icon x:Name="LoopIcon" DockPanel.Dock="Right" Kind="infinity" Size="16" Foreground="{Binding Ink}"
+                                Visibility="{Binding Loop, Converter={StaticResource BoolVis}}"/>
+                    </DockPanel>
+                    <Grid Grid.Row="1" VerticalAlignment="Bottom">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   TextTrimming="CharacterEllipsis" MaxHeight="40" Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Grid.Column="1" Text="★" Foreground="{DynamicResource FavBrush}" FontSize="14" Margin="6,0,0,0"
-                                   Visibility="{Binding Favorite, Converter={StaticResource BoolVis}}"/>
+                        <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                   TextTrimming="CharacterEllipsis" MaxHeight="36" VerticalAlignment="Bottom" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock x:Name="DurText" Grid.Column="1" Text="{Binding DurationText}" FontSize="12.5" Foreground="{DynamicResource TextBrush}" Opacity="0.75" VerticalAlignment="Bottom" Margin="10,0,0,1"/>
                     </Grid>
-                    <DockPanel Grid.Row="1" LastChildFill="False">
-                        <TextBlock x:Name="DurText" Text="{Binding DurationText}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
-                        <TextBlock Text="  ∞" Foreground="{DynamicResource Accent2Brush}" FontWeight="Bold" VerticalAlignment="Center"
-                                   Visibility="{Binding Loop, Converter={StaticResource BoolVis}}"/>
-                        <Border DockPanel.Dock="Right" Background="{DynamicResource SoftBrush}" CornerRadius="6" Padding="7,2"
-                                Visibility="{Binding HasHotkey, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="{Binding HotkeyText}" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
-                        </Border>
-                    </DockPanel>
                 </Grid>
 
-                <Border x:Name="PlayIcon" Width="34" Height="34" CornerRadius="17" Background="{DynamicResource AccentGradient}"
-                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,30,14,0" Opacity="0" IsHitTestVisible="False">
-                    <TextBlock x:Name="PlayGlyph" Text="▶" Foreground="{DynamicResource OnAccentBrush}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
-                </Border>
-
-                <Border Height="3" VerticalAlignment="Bottom" Margin="14,0,14,5" CornerRadius="2" Background="{DynamicResource AccentGradientH}"
-                        RenderTransformOrigin="0,0.5" IsHitTestVisible="False">
-                    <Border.RenderTransform>
-                        <ScaleTransform ScaleX="{Binding Progress}"/>
-                    </Border.RenderTransform>
-                </Border>
-
                 <!-- «вставить сюда» при перетаскивании -->
-                <Border Width="4" HorizontalAlignment="Left" Margin="-9,6,0,6" CornerRadius="2" Background="{DynamicResource AccentGradient}" IsHitTestVisible="False"
+                <Border Width="4" HorizontalAlignment="Left" Margin="-7,4,0,4" CornerRadius="2" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                         Visibility="{Binding DropBefore, Converter={StaticResource BoolVis}}"/>
-                <Border Width="4" HorizontalAlignment="Right" Margin="0,6,-9,6" CornerRadius="2" Background="{DynamicResource AccentGradient}" IsHitTestVisible="False"
+                <Border Width="4" HorizontalAlignment="Right" Margin="0,4,-7,4" CornerRadius="2" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                         Visibility="{Binding DropAfter, Converter={StaticResource BoolVis}}"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasCover}" Value="True">
                     <Setter TargetName="NameText" Property="Foreground" Value="White"/>
-                    <Setter TargetName="DurText" Property="Foreground" Value="#D0FFFFFF"/>
+                    <Setter TargetName="KeyText" Property="Foreground" Value="White"/>
+                    <Setter TargetName="PlayGlyph" Property="Foreground" Value="White"/>
+                    <Setter TargetName="LoopIcon" Property="Foreground" Value="White"/>
+                    <Setter TargetName="DurText" Property="Foreground" Value="#E0FFFFFF"/>
                 </DataTrigger>
                 <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverBrush}"/>
-                    <Setter TargetName="PlayIcon" Property="Opacity" Value="1"/>
-                    <Setter TargetName="CoverShade" Property="Opacity" Value="0.8"/>
+                    <Setter TargetName="Hover" Property="Opacity" Value="1"/>
                 </Trigger>
                 <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                    <Setter TargetName="PlayBorder" Property="Opacity" Value="1"/>
-                    <Setter TargetName="PlayGlyph" Property="Text" Value="■"/>
-                    <Setter TargetName="PlayGlyph" Property="Margin" Value="0"/>
-                    <Setter TargetName="PlayBorder" Property="Effect" Value="{DynamicResource TileGlowEffect}"/>
+                    <Setter TargetName="Lit" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="PlayGlyph" Property="Kind" Value="stop-fill"/>
+                    <Setter TargetName="PlayGlyph" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                    <Setter TargetName="DurText" Property="Opacity" Value="1"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Missing}" Value="True">
                     <Setter TargetName="Card" Property="Opacity" Value="0.45"/>
@@ -133,79 +131,63 @@
 
         <!-- строка звука (вид «список») -->
         <DataTemplate x:Key="RowTemplate" DataType="{x:Type v:TileVM}">
-            <Grid x:Name="Card" Cursor="Hand" Background="Transparent" Height="50" Margin="0,0,0,6" ToolTip="{Binding CategoryText}"
+            <Grid x:Name="Card" Cursor="Hand" Background="Transparent" Height="44" Margin="0,0,0,2" ToolTip="{Binding CategoryText}"
                   MouseLeftButtonDown="Tile_LeftDown" MouseMove="Tile_MouseMove"
                   MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp"
                   AllowDrop="True" DragOver="Tile_DragOver" DragLeave="Tile_DragLeave" Drop="Tile_Drop">
-                <Border x:Name="Bg" CornerRadius="11" Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"/>
-                <Border x:Name="PlayBorder" CornerRadius="11" BorderBrush="{DynamicResource AccentGradient}" BorderThickness="2" Opacity="0" IsHitTestVisible="False"/>
-                <Grid Margin="10,0,16,0" IsHitTestVisible="False">
+                <Border x:Name="Hover" CornerRadius="8" Background="{DynamicResource PanelBrush}"/>
+                <Border x:Name="Lit" CornerRadius="8" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="{Binding LitColor}" Offset="0"/>
+                            <GradientStop Color="{Binding LitColor}" Offset="{Binding Progress}"/>
+                            <GradientStop Color="Transparent" Offset="{Binding Progress}"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Grid Margin="8,0,14,0" IsHitTestVisible="False">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="42"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="170"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="64"/>
-                        <ColumnDefinition Width="26"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="58"/>
                     </Grid.ColumnDefinitions>
-                    <Grid Width="32" Height="32" VerticalAlignment="Center">
-                        <Border CornerRadius="16" Background="{Binding Accent}" Opacity="0.18"/>
-                        <Border CornerRadius="8" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/>
-                            </Border.Background>
-                        </Border>
-                        <Border x:Name="PlayIcon" CornerRadius="16" Background="{DynamicResource AccentGradient}" Opacity="0"/>
-                        <TextBlock x:Name="PlayGlyph" Text="▶" FontSize="11" Foreground="{Binding Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
-                    </Grid>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,10,0">
-                        <TextBlock Text="★" Foreground="{DynamicResource FavBrush}" FontSize="13" Margin="0,0,7,0" VerticalAlignment="Center"
-                                   Visibility="{Binding Favorite, Converter={StaticResource BoolVis}}"/>
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextBrush}"/>
-                        <TextBlock Text="  ∞" Foreground="{DynamicResource Accent2Brush}" FontWeight="Bold" VerticalAlignment="Center"
-                                   Visibility="{Binding Loop, Converter={StaticResource BoolVis}}"/>
+                    <Border Width="30" Height="30" CornerRadius="7" HorizontalAlignment="Left" Background="{Binding PadBrush}"/>
+                    <Border Width="30" Height="30" CornerRadius="7" HorizontalAlignment="Left" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/>
+                        </Border.Background>
+                    </Border>
+                    <c:Icon x:Name="PlayGlyph" Kind="play-fill" Size="13" Foreground="{Binding Ink}" HorizontalAlignment="Left" Margin="8.5,0,0,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <c:Icon Kind="star-fill" Size="13" Foreground="{DynamicResource FavBrush}" Margin="8,0,0,0" Visibility="{Binding Favorite, Converter={StaticResource BoolVis}}"/>
+                        <c:Icon Kind="infinity" Size="15" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0" Visibility="{Binding Loop, Converter={StaticResource BoolVis}}"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="7" Height="7" Fill="{Binding Accent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding CategoryName}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <Border Grid.Column="3" Background="{DynamicResource SoftBrush}" CornerRadius="6" Padding="7,2" Margin="0,0,14,0" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="2" Text="{Binding CategoryName}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0"/>
+                    <Border Grid.Column="3" Background="{DynamicResource OverlayBrush}" CornerRadius="5" Padding="6,2" HorizontalAlignment="Right" VerticalAlignment="Center"
                             Visibility="{Binding HasHotkey, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="{Binding HotkeyText}" FontSize="11" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="{Binding HotkeyText}" FontSize="11.5" FontWeight="Medium"/>
                     </Border>
                     <TextBlock Grid.Column="4" Text="{Binding DurationText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="5" Text="⋮⋮" Style="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.6"
-                               ToolTip="Тяните, чтобы поменять порядок"/>
                 </Grid>
-                <Border Height="3" VerticalAlignment="Bottom" Margin="12,0,12,3" CornerRadius="2" Background="{DynamicResource AccentGradientH}"
-                        RenderTransformOrigin="0,0.5" IsHitTestVisible="False">
-                    <Border.RenderTransform>
-                        <ScaleTransform ScaleX="{Binding Progress}"/>
-                    </Border.RenderTransform>
-                </Border>
-                <Border Height="3" VerticalAlignment="Top" Margin="6,-5,6,0" CornerRadius="2" Background="{DynamicResource AccentGradientH}" IsHitTestVisible="False"
+                <Border Height="3" VerticalAlignment="Top" Margin="4,-3,4,0" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                         Visibility="{Binding DropBefore, Converter={StaticResource BoolVis}}"/>
-                <Border Height="3" VerticalAlignment="Bottom" Margin="6,0,6,-5" CornerRadius="2" Background="{DynamicResource AccentGradientH}" IsHitTestVisible="False"
+                <Border Height="3" VerticalAlignment="Bottom" Margin="4,0,4,-3" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
                         Visibility="{Binding DropAfter, Converter={StaticResource BoolVis}}"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasCover}" Value="True">
-                    <Setter TargetName="PlayGlyph" Property="Opacity" Value="0"/>
+                    <Setter TargetName="PlayGlyph" Property="Foreground" Value="White"/>
                 </DataTrigger>
                 <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverBrush}"/>
-                    <Setter TargetName="PlayIcon" Property="Opacity" Value="1"/>
-                    <Setter TargetName="PlayGlyph" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
-                    <Setter TargetName="PlayGlyph" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource PanelAltBrush}"/>
                 </Trigger>
                 <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                    <Setter TargetName="PlayBorder" Property="Opacity" Value="1"/>
-                    <Setter TargetName="PlayIcon" Property="Opacity" Value="1"/>
-                    <Setter TargetName="PlayGlyph" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
-                    <Setter TargetName="PlayGlyph" Property="Opacity" Value="1"/>
-                    <Setter TargetName="PlayGlyph" Property="Text" Value="■"/>
-                    <Setter TargetName="PlayGlyph" Property="Margin" Value="0"/>
+                    <Setter TargetName="Lit" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="PlayGlyph" Property="Kind" Value="stop-fill"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Missing}" Value="True">
                     <Setter TargetName="Card" Property="Opacity" Value="0.45"/>
@@ -223,119 +205,52 @@
 
     <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="252"/>
+            <ColumnDefinition Width="232"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- ================= боковая панель ================= -->
-        <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="14,0,14,14">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="66" Margin="6,0,0,0">
-                    <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentGradient}" VerticalAlignment="Center"
-                            Effect="{DynamicResource GlowEffect}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource OnAccentBrush}" Margin="1.5,0"/>
-                            <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource OnAccentBrush}" Margin="1.5,0"/>
-                            <Rectangle Width="3" Height="22" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource OnAccentBrush}" Margin="1.5,0"/>
-                            <Rectangle Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource OnAccentBrush}" Margin="1.5,0"/>
-                            <Rectangle Width="3" Height="7" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource OnAccentBrush}" Margin="1.5,0"/>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Text="PULSE" FontSize="19" FontWeight="Black" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    <TextBlock Text="PAD" FontSize="19" FontWeight="Black" VerticalAlignment="Center" Foreground="{DynamicResource AccentGradientH}"/>
+        <Border Grid.Column="0" Background="{DynamicResource PanelBrush}">
+            <DockPanel Margin="12,0,12,12">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="60" Margin="11,0,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}" Margin="0,0,2,0"/>
+                        <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}" Margin="0,0,2,0"/>
+                        <Rectangle Width="3" Height="22" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}" Margin="0,0,2,0"/>
+                        <Rectangle Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}" Margin="0,0,2,0"/>
+                        <Rectangle Width="3" Height="7" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"/>
+                    </StackPanel>
+                    <TextBlock Text="PulsePad" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="11,0,0,1"/>
                 </StackPanel>
 
+                <ListBox x:Name="StdList" DockPanel.Dock="Top" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}" Margin="0,2,0,0"
+                         SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"
+                         DragOver="Cat_DragOver" DragLeave="Cat_DragLeave" Drop="Cat_Drop"/>
+                <Button DockPanel.Dock="Top" Style="{StaticResource SideBtn}" Click="Gallery_Click" Margin="0,1"
+                        Content="{c:Label audio-lines, 'Галерея откатов', Size=17}"
+                        ToolTip="Все откаты по дням: прослушать, включить в эфир, отправить в чат, открыть в редакторе"/>
+                <Button x:Name="CatalogBtn" DockPanel.Dock="Top" Style="{StaticResource SideBtn}" Click="Catalog_Click" Margin="0,1"
+                        Content="{c:Label globe, 'Каталог звуков', Size=17}"
+                        ToolTip="Найти и добавить звуки и музыку: MyInstants, YouTube, SoundCloud, Spotify, любая ссылка"/>
 
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="Settings_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <TextBlock Text="Настройки"/>
-                    </StackPanel>
-                </Button>
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="Settings_Click" Content="{c:Label settings, 'Настройки', Size=17}"/>
+                <Button x:Name="AddCatBtn" DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="AddCategory_Click" Margin="0,8,0,1"
+                        AllowDrop="True" DragOver="AddCat_DragOver" Drop="AddCat_Drop" ToolTip="Можно перетащить сюда звук — создастся категория"
+                        Content="{c:Label plus, 'Новая категория', Size=17}"/>
 
-                <!-- карточка отката -->
-                <Border DockPanel.Dock="Bottom" CornerRadius="14" Padding="14" Margin="0,10,0,10" BorderThickness="1"
-                        BorderBrush="{DynamicResource CardTintBorderBrush}" Background="{DynamicResource CardTintBrush}">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse x:Name="RecDot" Width="8" Height="8" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center">
-                                <Ellipse.Triggers>
-                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                        <BeginStoryboard>
-                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.2" Duration="0:0:0.9"/>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </EventTrigger>
-                                </Ellipse.Triggers>
-                            </Ellipse>
-                            <TextBlock x:Name="RecText" Text="REC" Margin="8,0,0,0" FontWeight="SemiBold" FontSize="12"/>
-                        </StackPanel>
-                        <TextBlock x:Name="BufferText" Text="Буфер 0:00 / 2:00" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
-                        <Grid Height="4" Margin="0,8,0,12">
-                            <Border Background="{DynamicResource TrackBrush}" CornerRadius="2"/>
-                            <Border Background="{DynamicResource AccentGradientH}" CornerRadius="2" RenderTransformOrigin="0,0.5">
-                                <Border.RenderTransform>
-                                    <ScaleTransform x:Name="BufferScale" ScaleX="0"/>
-                                </Border.RenderTransform>
-                            </Border>
-                        </Grid>
-                        <Button Style="{StaticResource PrimaryBtn}" Click="OpenReplay_Click" Padding="10,9">
-                            <TextBlock Text="⟲  Откат голоса" FontWeight="Bold"/>
-                        </Button>
-                        <TextBlock x:Name="ReplayHkText" Style="{StaticResource Muted}" FontSize="11" Margin="0,9,0,0"
-                                   TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-
-                <Button x:Name="AddCatBtn" DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="AddCategory_Click" Margin="0,6,0,0"
-                        AllowDrop="True" DragOver="AddCat_DragOver" Drop="AddCat_Drop" ToolTip="Можно перетащить сюда звук — создастся категория">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="＋" Margin="2,0,12,0"/>
-                        <TextBlock Text="Новая категория"/>
-                    </StackPanel>
-                </Button>
-
-                <Button x:Name="CatalogBtn" DockPanel.Dock="Top" Style="{StaticResource SideBtn}" Click="Catalog_Click" Margin="0,4,0,4"
-                        ToolTip="Найти и добавить звуки и музыку: MyInstants, YouTube, SoundCloud, Spotify, любая ссылка">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="🌐" Margin="0,0,10,0" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Каталог звуков" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-
-                <Button DockPanel.Dock="Top" Style="{StaticResource SideBtn}" Click="Gallery_Click" Margin="0,0,0,4"
-                        ToolTip="Все откаты по дням: прослушать, в эфир, в чат, редактор (как галерея NVIDIA)">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="🎞" Margin="0,0,10,0" FontSize="14" VerticalAlignment="Center"/>
-                        <TextBlock Text="Галерея откатов" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,6,0,0">
-                    <StackPanel>
-                        <Expander x:Name="StdGroup" Style="{StaticResource SideExpander}" IsExpanded="True" Expanded="Group_Toggled" Collapsed="Group_Toggled">
-                            <Expander.Header>
-                                <TextBlock Text="СТАНДАРТНЫЕ" Style="{StaticResource Caps}"/>
-                            </Expander.Header>
-                            <ListBox x:Name="StdList" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}"
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,16,0,0">
+                    <Expander x:Name="UserGroup" Style="{StaticResource SideExpander}" IsExpanded="True" Expanded="Group_Toggled" Collapsed="Group_Toggled">
+                        <Expander.Header>
+                            <TextBlock x:Name="UserHeader" Text="Мои категории" Style="{StaticResource Caps}"/>
+                        </Expander.Header>
+                        <StackPanel>
+                            <ListBox x:Name="UserList" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}"
                                      SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"
                                      DragOver="Cat_DragOver" DragLeave="Cat_DragLeave" Drop="Cat_Drop"/>
-                        </Expander>
-                        <Expander x:Name="UserGroup" Style="{StaticResource SideExpander}" IsExpanded="True" Margin="0,10,0,0"
-                                  Expanded="Group_Toggled" Collapsed="Group_Toggled">
-                            <Expander.Header>
-                                <TextBlock x:Name="UserHeader" Text="МОИ КАТЕГОРИИ" Style="{StaticResource Caps}"/>
-                            </Expander.Header>
-                            <StackPanel>
-                                <ListBox x:Name="UserList" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}"
-                                         SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"
-                                         DragOver="Cat_DragOver" DragLeave="Cat_DragLeave" Drop="Cat_Drop"/>
-                                <TextBlock x:Name="UserEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="12,4,8,4" LineHeight="17"
-                                           Text="Пока пусто. Создайте категорию кнопкой ниже — и перетаскивайте в неё звуки."/>
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
+                            <TextBlock x:Name="UserEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="12,4,8,4" LineHeight="18"
+                                       Text="Создайте категорию кнопкой ниже и перетаскивайте в неё звуки."/>
+                        </StackPanel>
+                    </Expander>
                 </ScrollViewer>
             </DockPanel>
         </Border>
@@ -343,7 +258,7 @@
         <!-- ================= основная часть ================= -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="44"/>
+                <RowDefinition Height="60"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -351,160 +266,181 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- заголовок окна -->
-            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <Button Style="{StaticResource TitleBtn}" Content="&#xE921;" Click="Min_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
-                <Button x:Name="MaxBtn" Style="{StaticResource TitleBtn}" Content="&#xE922;" Click="Max_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
-                <Button Style="{StaticResource CloseBtn}" Content="&#xE8BB;" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
-            </StackPanel>
-
-            <!-- верхняя панель -->
-            <Grid Grid.Row="1" Margin="26,0,26,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="SearchBox" Tag="🔍   Поиск звуков…" MaxWidth="420" HorizontalAlignment="Stretch" TextChanged="Search_Changed"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0">
-                    <Button Content="＋  Добавить звуки" Click="Add_Click" Margin="0,0,10,0"/>
-                    <Button Style="{StaticResource DangerBtn}" Content="■  Стоп всё" Click="StopAll_Click" Margin="0,0,10,0"/>
-                    <Button Style="{StaticResource PrimaryBtn}" Click="OpenReplay_Click">
-                        <TextBlock Text="⟲  Откат голоса" FontWeight="Bold"/>
-                    </Button>
+            <!-- верхняя строка: поиск, действия, кнопки окна -->
+            <DockPanel Margin="24,0,8,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource TitleBtn}" Content="{c:Ico minus}" Click="Min_Click" ToolTip="Свернуть"/>
+                    <Button x:Name="MaxBtn" Style="{StaticResource TitleBtn}" Content="{c:Ico square, Size=13}" Click="Max_Click" ToolTip="Развернуть"/>
+                    <Button Style="{StaticResource CloseBtn}" Content="{c:Ico x, Size=17}" Click="Close_Click" ToolTip="Закрыть"/>
                 </StackPanel>
-            </Grid>
-
-            <!-- предупреждения -->
-            <Border x:Name="Banner" Grid.Row="2" Visibility="Collapsed" Margin="26,16,26,0" Background="{DynamicResource BannerBgBrush}" BorderBrush="{DynamicResource BannerBorderBrush}"
-                    BorderThickness="1" CornerRadius="12" Padding="16,10">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Настройки" Click="Settings_Click" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="BannerText" TextWrapping="Wrap" Foreground="{DynamicResource BannerTextBrush}" VerticalAlignment="Center" LineHeight="20"/>
-                </DockPanel>
-            </Border>
-
-            <!-- заголовок раздела -->
-            <DockPanel Grid.Row="3" Margin="26,22,26,14" LastChildFill="False">
-                <TextBlock x:Name="TitleText" Text="Все звуки" Style="{StaticResource H1}"/>
-                <TextBlock x:Name="CountText" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="12,0,0,5"/>
-                <StackPanel x:Name="ViewSwitch" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <RadioButton x:Name="ViewTiles" Style="{StaticResource Chip}" GroupName="view" Content="▦  Плитки" Checked="ViewMode_Checked" Margin="0,0,6,0" ToolTip="Вид: плитки"/>
-                    <RadioButton x:Name="ViewList" Style="{StaticResource Chip}" GroupName="view" Content="☰  Список" Checked="ViewMode_Checked" ToolTip="Вид: список"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="{c:Label plus, 'Добавить звуки'}" Click="Add_Click" Margin="0,0,8,0"/>
+                    <Button Content="{c:Label stop-fill, 'Стоп', Size=13}" Click="StopAll_Click" ToolTip="Остановить все звуки"/>
                 </StackPanel>
-            </DockPanel>
-
-            <!-- плитки -->
-            <Grid Grid.Row="4">
-                <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="26,0,20,24" Focusable="False">
-                    <ItemsControl x:Name="Tiles" ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource TilesPanel}" Focusable="False"/>
-                </ScrollViewer>
-                <v:CatalogView x:Name="Catalog" Visibility="Collapsed" Margin="26,0,26,16"/>
-                <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,0,60">
-                    <TextBlock Text="♪" FontSize="64" HorizontalAlignment="Center" Foreground="{DynamicResource AccentGradient}"/>
-                    <TextBlock x:Name="EmptyTitle" Text="Здесь пока пусто" Style="{StaticResource H2}" FontSize="18" HorizontalAlignment="Center" Margin="0,8,0,6"/>
-                    <TextBlock x:Name="EmptyHint" Text="Перетащите аудиофайлы или целую папку в окно — или нажмите «Добавить звуки»."
-                               Style="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="380" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- нижняя панель -->
-            <Border Grid.Row="5" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="26,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="200"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition MaxWidth="440"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Tag="Поиск звуков" VerticalAlignment="Center"
+                             TextChanged="Search_Changed" WindowChrome.IsHitTestVisibleInChrome="True"/>
+                </Grid>
+            </DockPanel>
+
+            <!-- ================= лента отката ================= -->
+            <Border Grid.Row="1" Margin="24,2,24,0" Padding="16,12,16,14" CornerRadius="14" Background="{DynamicResource PanelBrush}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="112"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel VerticalAlignment="Center">
-                        <DockPanel>
-                            <TextBlock Text="Микрофон" Style="{StaticResource Muted}" FontSize="11" Width="66"/>
-                            <c:LevelMeter x:Name="MicMeter" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,7,0,0">
-                            <TextBlock Text="В эфир" Style="{StaticResource Muted}" FontSize="11" Width="66"/>
-                            <c:LevelMeter x:Name="OutMeter" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,7,0,0" ToolTip="Звук компьютера (друзья в Discord, игра) — пишется в откат">
-                            <TextBlock Text="Звук ПК" Style="{StaticResource Muted}" FontSize="11" Width="66"/>
-                            <c:LevelMeter x:Name="SysMeter" VerticalAlignment="Center"/>
-                        </DockPanel>
+                    <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,10">
+                        <TextBlock x:Name="ReplayHkText" DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="RecDot" Width="9" Height="9" Fill="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                        <TextBlock x:Name="RecText" Text="Идёт запись" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="BufferText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,1,12,0" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+
+                    <!-- уровни; цвет голоса и ПК — тот же, что на ленте -->
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,0,18,0">
+                        <TextBlock Text="Микрофон" Style="{StaticResource Muted}" Margin="0,0,0,4"/>
+                        <c:LevelMeter x:Name="MicMeter" ColorKey="AccentColor"/>
+                        <TextBlock Text="Звук ПК" Style="{StaticResource Muted}" Margin="0,8,0,4"/>
+                        <c:LevelMeter x:Name="SysMeter" ColorKey="Accent2Color" ToolTip="Звук компьютера: друзья в Discord, игра. Пишется в откат"/>
+                        <TextBlock Text="В эфир" Style="{StaticResource Muted}" Margin="0,8,0,4"/>
+                        <c:LevelMeter x:Name="OutMeter" ColorKey="TextColor"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
-                        <CheckBox x:Name="PassCheck" Content="Голос в эфир" Click="PassCheck_Click"
-                                  ToolTip="Пускать ваш голос в эфир вместе со звуками. Если снять — собеседники слышат только звуки PulsePad."/>
-                        <CheckBox x:Name="MuteCheck" Content="Не пускать мой голос, пока играет звук" Click="MuteCheck_Click" Margin="0,7,0,0"
-                                  ToolTip="Пока в эфир играет трек или мем, собеседники слышат только его — то, что вы говорите в это время, не уходит. Как только звук закончится, голос снова слышно. Работает и через кабель, и напрямую в микрофон."/>
-                        <CheckBox x:Name="MicOvCheck" Content="Сразу в микрофон Windows" Click="MicOv_Click" Margin="0,7,0,0"
-                                  ToolTip="Сделать виртуальный кабель микрофоном Windows по умолчанию: Discord, игры и всё с «микрофоном по умолчанию» сразу слышат голос и звуки. При выходе прежний микрофон вернётся."/>
-                    </StackPanel>
+                    <c:TapeView x:Name="Tape" Grid.Row="1" Grid.Column="1" Height="100"/>
 
-                    <!-- плеер треков (звуки длиннее 30 с) + что ещё играет -->
-                    <Grid Grid.Column="2" Margin="22,0" VerticalAlignment="Center">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource PlayerBtn}" Content="&#xE892;" Click="PlayerPrev_Click" ToolTip="Предыдущий трек (или к началу)"/>
-                                <Button x:Name="PlayerPlayBtn" Style="{StaticResource PlayerMainBtn}" Content="&#xE768;" Click="PlayerToggle_Click" Margin="4,0" ToolTip="Играть / пауза"/>
-                                <Button Style="{StaticResource PlayerBtn}" Content="&#xE893;" Click="PlayerNext_Click" ToolTip="Следующий трек"/>
+                    <StackPanel Grid.Row="1" Grid.Column="2" Width="196" Margin="18,0,0,0" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryBtn}" Click="OpenReplay_Click" Content="{c:Label history, 'Выбрать кусок'}"
+                                ToolTip="Окно отката: послушать, выделить нужное, сохранить или сразу включить"/>
+                        <TextBlock Text="Сохранить последние" Style="{StaticResource Muted}" Margin="0,10,0,5"/>
+                        <UniformGrid Columns="3" Margin="0,0,-6,0">
+                            <Button Content="15 с" Tag="15" Click="Capture_Click" Padding="0" MinHeight="32" Margin="0,0,6,0"/>
+                            <Button Content="30 с" Tag="30" Click="Capture_Click" Padding="0" MinHeight="32" Margin="0,0,6,0"/>
+                            <Button Content="1 мин" Tag="60" Click="Capture_Click" Padding="0" MinHeight="32" Margin="0,0,6,0"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- предупреждения -->
+            <Border x:Name="Banner" Grid.Row="2" Visibility="Collapsed" Margin="24,10,24,0" Background="{DynamicResource BannerBgBrush}" CornerRadius="10" Padding="14,8,8,8">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Настройки" Click="Settings_Click" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    <c:Icon DockPanel.Dock="Left" Kind="triangle-alert" Size="18" Foreground="{DynamicResource WarnBrush}" Margin="0,0,12,0"/>
+                    <TextBlock x:Name="BannerText" TextWrapping="Wrap" Foreground="{DynamicResource BannerTextBrush}" VerticalAlignment="Center" LineHeight="19"/>
+                </DockPanel>
+            </Border>
+
+            <!-- заголовок раздела -->
+            <DockPanel Grid.Row="3" Margin="24,18,24,12" LastChildFill="False">
+                <TextBlock x:Name="TitleText" Text="Все звуки" Style="{StaticResource H1}" FontSize="22"/>
+                <TextBlock x:Name="CountText" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Bottom" Margin="11,0,0,4"/>
+                <StackPanel x:Name="ViewSwitch" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="ViewTiles" Style="{StaticResource Chip}" GroupName="view" Content="{c:Ico layout-grid, Size=17}" Checked="ViewMode_Checked" ToolTip="Пэды"/>
+                    <RadioButton x:Name="ViewList" Style="{StaticResource Chip}" GroupName="view" Content="{c:Ico list, Size=17}" Checked="ViewMode_Checked" ToolTip="Список" Margin="0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- пэды -->
+            <Grid Grid.Row="4">
+                <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,0,14,20" Focusable="False">
+                    <ItemsControl x:Name="Tiles" ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource TilesPanel}" Focusable="False"/>
+                </ScrollViewer>
+                <v:CatalogView x:Name="Catalog" Visibility="Collapsed" Margin="24,0,24,12"/>
+                <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,0,30">
+                    <TextBlock x:Name="EmptyTitle" Text="Здесь пока пусто" Style="{StaticResource H2}" FontSize="18" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="EmptyHint" Text="Перетащите аудиофайлы или папку в окно либо нажмите «Добавить звуки»."
+                               Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="400" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ================= плеер и микшер ================= -->
+            <Border Grid.Row="5" Background="{DynamicResource PanelBrush}" Padding="24,10,24,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- плеер треков (звуки длиннее 30 с) -->
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource PlayerBtn}" Content="{c:Ico skip-back}" Click="PlayerPrev_Click" ToolTip="Предыдущий трек (или к началу)"/>
+                            <Button x:Name="PlayerPlayBtn" Style="{StaticResource PlayerMainBtn}" Content="{c:Ico play-fill, Size=14}" Click="PlayerToggle_Click" Margin="4,0" ToolTip="Играть / пауза"/>
+                            <Button Style="{StaticResource PlayerBtn}" Content="{c:Ico skip-forward}" Click="PlayerNext_Click" ToolTip="Следующий трек"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <Button x:Name="PlayerShuffleBtn" Style="{StaticResource PlayerBtn}" Content="{c:Ico shuffle}" Click="PlayerShuffle_Click"/>
+                            <Button x:Name="PlayerRepeatBtn" Style="{StaticResource PlayerBtn}" Content="{c:Ico repeat}" Click="PlayerRepeat_Click" Margin="2,0"/>
+                            <Button x:Name="PlayerAutoBtn" Style="{StaticResource PlayerBtn}" Content="{c:Ico list-end}" Click="PlayerAuto_Click"/>
+                        </StackPanel>
+                        <Grid Margin="16,0,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="3*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock x:Name="PlayerTitle" ToolTip="Плеер включается сам для звуков длиннее 30 секунд" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}"/>
+                                <TextBlock x:Name="NowPlaying" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                             </StackPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="PlayerShuffleBtn" Style="{StaticResource PlayerBtn}" Content="&#xE8B1;" Click="PlayerShuffle_Click" ToolTip="Случайный порядок"/>
-                                <Button x:Name="PlayerRepeatBtn" Style="{StaticResource PlayerBtn}" Content="&#xE8EE;" Click="PlayerRepeat_Click" ToolTip="Повтор"/>
-                                <Button x:Name="PlayerAutoBtn" Style="{StaticResource PlayerBtn}" Click="PlayerAuto_Click" FontFamily="{DynamicResource UiFont}" FontSize="10.5" FontWeight="Bold" Width="42" Content="АВТО"
-                                        ToolTip="Когда трек закончится — сразу включить следующий"/>
-                            </StackPanel>
-                            <StackPanel VerticalAlignment="Center" Margin="12,0">
-                                <TextBlock x:Name="PlayerTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}"
-                                           Text="Плеер: включите трек (звук длиннее 30 с)"/>
-                                <TextBlock x:Name="NowPlaying" Style="{StaticResource Muted}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <DockPanel Grid.Row="1" Margin="0,4,0,0">
-                            <TextBlock x:Name="PlayerTime" DockPanel.Dock="Right" Style="{StaticResource Muted}" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" Text="0:00 / 0:00"/>
-                            <Slider x:Name="PlayerSeek" Minimum="0" Maximum="1" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                            <Slider x:Name="PlayerSeek" Grid.Column="1" Minimum="0" Maximum="1" IsMoveToPointEnabled="True" VerticalAlignment="Center"
                                     PreviewMouseDown="PlayerSeek_Down" PreviewMouseUp="PlayerSeek_Up" ToolTip="Перемотка"/>
-                        </DockPanel>
-                    </Grid>
+                            <TextBlock x:Name="PlayerTime" Grid.Column="2" Style="{StaticResource Muted}" Margin="12,0,0,0" MinWidth="72" TextAlignment="Right" VerticalAlignment="Center" Text="0:00 / 0:00"/>
+                        </Grid>
+                    </DockPanel>
 
-                    <Grid Grid.Column="3" VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="150"/>
-                            <ColumnDefinition Width="42"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition/>
-                            <RowDefinition/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Собеседникам" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <Slider x:Name="OthersVol" Grid.Column="1" Minimum="0" Maximum="1.5" ValueChanged="OthersVol_Changed"/>
-                        <TextBlock x:Name="OthersVolText" Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right"/>
-                        <TextBlock Grid.Row="1" Text="Мне в наушники" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,4,12,0"/>
-                        <Slider x:Name="MonVol" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1.5" ValueChanged="MonVol_Changed" Margin="0,4,0,0"/>
-                        <TextBlock x:Name="MonVolText" Grid.Row="1" Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right" Margin="0,4,0,0"/>
-                    </Grid>
+                    <DockPanel Grid.Row="1" Margin="0,10,0,0">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <CheckBox x:Name="PassCheck" Style="{StaticResource CheckChip}" Margin="0,0,6,0" Content="Голос в эфир" Click="PassCheck_Click"
+                                      ToolTip="Пускать ваш голос в эфир вместе со звуками. Если снять, собеседники слышат только звуки PulsePad."/>
+                            <CheckBox x:Name="MuteCheck" Style="{StaticResource CheckChip}" Margin="0,0,6,0" Content="Глушить под звук" Click="MuteCheck_Click"
+                                      ToolTip="Не пускать мой голос, пока играет звук: собеседники слышат только трек или мем. Как только он закончится, голос снова слышно."/>
+                            <CheckBox x:Name="MicOvCheck" Style="{StaticResource CheckChip}" Margin="0,0,6,0" Content="Микрофон Windows" Click="MicOv_Click"
+                                      ToolTip="Сделать виртуальный кабель микрофоном Windows по умолчанию: Discord, игры и всё с «микрофоном по умолчанию» сразу слышат голос и звуки. При выходе прежний микрофон вернётся."/>
+                        </StackPanel>
+                        <Grid Margin="16,0,0,0" MaxWidth="560" HorizontalAlignment="Stretch">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Эфир" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Громкость для собеседников"/>
+                            <Slider x:Name="OthersVol" Grid.Column="1" Minimum="0" Maximum="1.5" ValueChanged="OthersVol_Changed" VerticalAlignment="Center" ToolTip="Громкость для собеседников"/>
+                            <TextBlock x:Name="OthersVolText" Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="4" Text="Наушники" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Громкость звуков у вас в наушниках"/>
+                            <Slider x:Name="MonVol" Grid.Column="5" Minimum="0" Maximum="1.5" ValueChanged="MonVol_Changed" VerticalAlignment="Center" ToolTip="Громкость звуков у вас в наушниках"/>
+                            <TextBlock x:Name="MonVolText" Grid.Column="6" Style="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right"/>
+                        </Grid>
+                    </DockPanel>
                 </Grid>
             </Border>
         </Grid>
 
         <!-- всплывающее уведомление -->
-        <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="250,0,0,96"
-                Padding="18,11" CornerRadius="12" Background="{DynamicResource ToastBrush}" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1"
-                Opacity="0" IsHitTestVisible="False">
-            <TextBlock x:Name="ToastText" FontSize="13"/>
+        <Border x:Name="Toast" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,122"
+                Padding="16,10" CornerRadius="10" Background="{DynamicResource TextBrush}" Opacity="0" IsHitTestVisible="False">
+            <TextBlock x:Name="ToastText" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BgBrush}" TextWrapping="Wrap"/>
         </Border>
 
         <!-- подсветка при перетаскивании файлов -->
         <Grid x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource ScrimBrush}" IsHitTestVisible="False">
-            <Rectangle Margin="40" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeDashArray="6 4" RadiusX="22" RadiusY="22"/>
+            <Rectangle Margin="32" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeDashArray="6 4" RadiusX="14" RadiusY="14"/>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="⤓" FontSize="56" HorizontalAlignment="Center" Foreground="{DynamicResource AccentGradient}"/>
+                <c:Icon Kind="download" Size="44" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,14"/>
                 <TextBlock x:Name="DropText" Text="Отпустите, чтобы добавить звуки" Style="{StaticResource H1}" HorizontalAlignment="Center"/>
             </StackPanel>
         </Grid>

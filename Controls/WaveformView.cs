@@ -55,7 +55,7 @@ namespace DazzlePad.Controls
         Brush _bg = Brushes.Black, _dimBar = Brushes.Gray, _selFill = Brushes.Transparent, _handle = Brushes.White,
               _tick = Brushes.Gray, _label = Brushes.Gray, _selBar = Brushes.White, _pill = Brushes.Black, _text = Brushes.White;
         Pen _playPen = new(Brushes.Cyan, 2), _handlePen = new(Brushes.White, 2);
-        static readonly Typeface Face = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        static readonly Typeface Face = new(new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Onest, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         void RefreshTheme()
         {
@@ -71,9 +71,7 @@ namespace DazzlePad.Controls
             _label = ThemeManager.B("MutedColor");
             _text = ThemeManager.B("TextColor");
             _pill = ThemeManager.B("PanelColor", 0xDD);
-            var g = new LinearGradientBrush(acc, acc2, 0);
-            g.Freeze();
-            _selBar = g;
+            _selBar = ThemeManager.B("AccentColor");
             _playPen = new Pen(ThemeManager.B("Accent2Color"), 2);
             _playPen.Freeze();
             _handlePen = new Pen(_handle, 2);
@@ -212,7 +210,7 @@ namespace DazzlePad.Controls
         protected override void OnRender(DrawingContext dc)
         {
             double w = ActualWidth, h = ActualHeight;
-            dc.DrawRoundedRectangle(_bg, null, new Rect(0, 0, w, h), 14, 14);
+            dc.DrawRoundedRectangle(_bg, null, new Rect(0, 0, w, h), 10, 10);
             double waveTop = 12, waveH = h - RulerH - waveTop - 6, mid = waveTop + waveH / 2;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 

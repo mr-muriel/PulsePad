@@ -14,10 +14,20 @@ namespace DazzlePad.Core
 
         public static string TitleFor(string key) => key switch
         {
-            "mic" => "🎙  Мой микрофон",
-            "system" => "🔊  Весь звук ПК",
+            "mic" => "Мой микрофон",
+            "system" => "Весь звук ПК",
             _ => IsApp(key) ? key.Substring(4) : key,
         };
+
+        public static string IconFor(string key) =>
+            key == "mic" ? "mic" : key == "system" ? "volume-2" : key == AudioDoc.InsertKey ? "puzzle" : "app-window";
+
+        /// <summary>Название дорожки без эмодзи: в откатах из версий до 5.0 он записан прямо в название.</summary>
+        public static string Clean(string title)
+        {
+            int i = title.IndexOf("  ", StringComparison.Ordinal);
+            return i is > 0 and <= 3 ? title[(i + 2)..].Trim() : title;
+        }
 
         /// <summary>Если отмечен «весь звук ПК», отдельные приложения не добавляются — они уже внутри (иначе эхо).</summary>
         public static bool Effective(IReadOnlyList<StemAudio> stems, StemAudio s, Func<StemAudio, bool> on)

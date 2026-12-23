@@ -10,7 +10,7 @@ namespace DazzlePad.Views
         public static string? Ask(Window owner, string title, string label, string initial)
         {
             var box = new TextBox { Text = initial, Margin = new Thickness(0, 8, 0, 0) };
-            var ok = new Button { Content = "Готово", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(20, 8, 20, 8) };
+            var ok = new Button { Content = "Готово", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(20, 0, 20, 0) };
             ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBtn");
             var cancel = new Button { Content = "Отмена", IsCancel = true };
             cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");

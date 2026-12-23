@@ -68,7 +68,7 @@ namespace DazzlePad.Views
             readonly TextBlock _status = new() { Margin = new Thickness(2, 4, 0, 0), FontSize = 12.5, TextWrapping = TextWrapping.Wrap };
             readonly WrapPanel _sources = new();
             readonly Border _sourcesBox = new();
-            readonly Button _play = new() { Content = "▶  Слушать", ToolTip = "Только вам, в эфир не уходит (Пробел)" };
+            readonly Button _play = new() { Content = Ui.Label("play-fill", "Слушать"), ToolTip = "Только вам, в эфир не уходит (Пробел)" };
             readonly CheckBox _keepCopy = new() { Content = "Сохранить как новый звук (оригинал оставить)", Margin = new Thickness(0, 12, 0, 0) };
             readonly List<(Button b, Func<bool> enabled)> _needs = new();
             Button _undo = null!, _redo = null!, _reset = null!;
@@ -89,7 +89,7 @@ namespace DazzlePad.Views
 
             public void Run()
             {
-                var title = new TextBlock { Text = $"🎛  Редактор — «{_s.Name}»", TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 18 };
+                var title = new TextBlock { Text = $"Редактор — «{_s.Name}»", TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 18 };
                 title.SetResourceReference(FrameworkElement.StyleProperty, "H2");
                 var hint = new TextBlock
                 {
@@ -101,12 +101,10 @@ namespace DazzlePad.Views
 
                 // ---- источники (у откатов)
                 _sourcesBox.Child = _sources;
-                _sourcesBox.CornerRadius = new CornerRadius(12);
-                _sourcesBox.BorderThickness = new Thickness(1);
-                _sourcesBox.Padding = new Thickness(14, 8, 10, 8);
+                _sourcesBox.CornerRadius = new CornerRadius(10);
+                _sourcesBox.Padding = new Thickness(14, 8, 10, 0);
                 _sourcesBox.Margin = new Thickness(0, 0, 0, 12);
                 _sourcesBox.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
-                _sourcesBox.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
                 _sourcesBox.Visibility = _doc.Stems ? Visibility.Visible : Visibility.Collapsed;
                 BuildChips();
 
@@ -123,46 +121,46 @@ namespace DazzlePad.Views
                     g.Children.Add(row);
                     tools.Children.Add(g);
                 }
-                Group("ПРАВКА",
-                    Tool("✂  Вырезать", "Убрать выделенный кусок, остальное склеить (Delete). С Ctrl+X — ещё и скопировать", () => Cut(false), () => Sel),
-                    Tool("⬚  Оставить", "Оставить только выделенное — как обрезка", Crop, () => Sel),
-                    Tool("📋", "Копировать выделенное (Ctrl+C) — можно вставить и в другой звук", Copy, () => Sel),
-                    Tool("📥", "Вставить скопированное в курсор (Ctrl+V); если есть выделение — заменить его", Paste, () => _clipboard != null),
-                    Tool("🔇", "Заглушить выделенное (тишина, длина не меняется)", Silence, () => Sel));
-                var pause = Tool("⏸  Пауза ▾", "Вставить тишину в курсор", () => { }, () => true);
+                Group("Правка",
+                    Tool(Ui.Label("scissors", "Вырезать"), "Убрать выделенный кусок, остальное склеить (Delete). С Ctrl+X — ещё и скопировать", () => Cut(false), () => Sel),
+                    Tool(Ui.Label("crop", "Оставить"), "Оставить только выделенное — как обрезка", Crop, () => Sel),
+                    Tool(Ui.Ico("clipboard"), "Копировать выделенное (Ctrl+C) — можно вставить и в другой звук", Copy, () => Sel),
+                    Tool(Ui.Ico("clipboard-paste"), "Вставить скопированное в курсор (Ctrl+V); если есть выделение — заменить его", Paste, () => _clipboard != null),
+                    Tool(Ui.Ico("volume-x"), "Заглушить выделенное (тишина, длина не меняется)", Silence, () => Sel));
+                var pause = Tool(Ui.Label("pause-fill", "Пауза", 14, 8, tail: "chevron-down"), "Вставить тишину в курсор", () => { }, () => true);
                 pause.Click += (_, _) => PauseMenu(pause);
-                Group("СКЛЕЙКА",
-                    Tool("＋  Вставить звук…", "Вставить другой звук из библиотеки или с диска в курсор (или вместо выделения)", () => InsertSound(false), () => true),
-                    Tool("⏭  Добавить в конец…", "Приклеить другой звук в конец", () => InsertSound(true), () => true),
+                Group("Склейка",
+                    Tool(Ui.Label("plus", "Вставить звук…"), "Вставить другой звук из библиотеки или с диска в курсор (или вместо выделения)", () => InsertSound(false), () => true),
+                    Tool(Ui.Label("skip-forward", "Добавить в конец…"), "Приклеить другой звук в конец", () => InsertSound(true), () => true),
                     pause);
-                Group("ЗВУК",
-                    Tool("🔊 +3 дБ", "Громче", () => Effect(d => d.Gain(Range().a, Range().b, 3), "громче на 3 дБ"), () => true),
-                    Tool("🔉 −3 дБ", "Тише", () => Effect(d => d.Gain(Range().a, Range().b, -3), "тише на 3 дБ"), () => true),
-                    Tool("📏", "Нормализовать: поднять громкость до максимума без искажений", () => Effect(d => d.Normalize(Range().a, Range().b), "нормализовано"), () => true),
-                    Tool("◢", "Плавное нарастание (выделенный кусок или весь звук)", () => Effect(d => d.FadeIn(Range().a, Range().b), "нарастание"), () => true),
-                    Tool("◣", "Плавное затухание", () => Effect(d => d.FadeOut(Range().a, Range().b), "затухание"), () => true),
-                    Tool("⇆", "Задом наперёд", () => Effect(d => d.Reverse(Range().a, Range().b), "задом наперёд"), () => true));
-                _undo = Tool("↶", "Отменить (Ctrl+Z)", () => History(_doc.Undo), () => _doc.CanUndo);
-                _redo = Tool("↷", "Вернуть (Ctrl+Y)", () => History(_doc.Redo), () => _doc.CanRedo);
-                _reset = Tool("⟲", "Вернуть всё как было при открытии", () => { _doc.ResetAll(); _wave.Marks.Clear(); Refresh(0); }, () => _doc.CanUndo);
-                Group("ИСТОРИЯ", _undo, _redo, _reset);
+                Group("Звук",
+                    Tool(Ui.Label("volume-2", "+3 дБ"), "Громче", () => Effect(d => d.Gain(Range().a, Range().b, 3), "громче на 3 дБ"), () => true),
+                    Tool(Ui.Label("volume-1", "−3 дБ"), "Тише", () => Effect(d => d.Gain(Range().a, Range().b, -3), "тише на 3 дБ"), () => true),
+                    Tool(Ui.Ico("gauge"), "Нормализовать: поднять громкость до максимума без искажений", () => Effect(d => d.Normalize(Range().a, Range().b), "нормализовано"), () => true),
+                    Tool(Ui.Ico("trending-up"), "Плавное нарастание (выделенный кусок или весь звук)", () => Effect(d => d.FadeIn(Range().a, Range().b), "нарастание"), () => true),
+                    Tool(Ui.Ico("trending-down"), "Плавное затухание", () => Effect(d => d.FadeOut(Range().a, Range().b), "затухание"), () => true),
+                    Tool(Ui.Ico("move-horizontal"), "Задом наперёд", () => Effect(d => d.Reverse(Range().a, Range().b), "задом наперёд"), () => true));
+                _undo = Tool(Ui.Ico("undo-2"), "Отменить (Ctrl+Z)", () => History(_doc.Undo), () => _doc.CanUndo);
+                _redo = Tool(Ui.Ico("redo-2"), "Вернуть (Ctrl+Y)", () => History(_doc.Redo), () => _doc.CanRedo);
+                _reset = Tool(Ui.Ico("rotate-ccw"), "Вернуть всё как было при открытии", () => { _doc.ResetAll(); _wave.Marks.Clear(); Refresh(0); }, () => _doc.CanUndo);
+                Group("История", _undo, _redo, _reset);
 
                 // ---- масштаб
-                Button ZBtn(string text, string tip, Action act)
+                Button ZBtn(object text, string tip, Action act)
                 {
-                    var zb = new Button { Content = text, ToolTip = tip, Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0), MinWidth = 34, Focusable = false };
+                    var zb = new Button { Content = text, ToolTip = tip, Padding = new Thickness(9, 0, 9, 0), Margin = new Thickness(0, 0, 4, 0), MinWidth = 34, Focusable = false };
                     zb.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
                     zb.Click += (_, _) => act();
                     return zb;
                 }
                 var zoomText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0), FontSize = 12.5, FontWeight = FontWeights.SemiBold };
                 zoomText.SetResourceReference(TextBlock.ForegroundProperty, "Accent2Brush");
-                var zoomHint = new TextBlock { Text = "колесо мыши — масштаб · Shift+колесо — листать", VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+                var zoomHint = new TextBlock { Text = "Колесо мыши — масштаб, Shift+колесо — прокрутка", VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
                 zoomHint.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 var zoomBar = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-                zoomBar.Children.Add(ZBtn("−", "Отдалить", _wave.ZoomOut));
-                zoomBar.Children.Add(ZBtn("＋", "Приблизить", _wave.ZoomIn));
-                zoomBar.Children.Add(ZBtn("⤢  К выделению", "Растянуть выделенный кусок на всю ширину", () => { if (Sel) _wave.ZoomToSelection(); }));
+                zoomBar.Children.Add(ZBtn(Ui.Ico("minus"), "Отдалить", _wave.ZoomOut));
+                zoomBar.Children.Add(ZBtn(Ui.Ico("plus"), "Приблизить", _wave.ZoomIn));
+                zoomBar.Children.Add(ZBtn(Ui.Label("maximize-2", "К выделению"), "Растянуть выделенный кусок на всю ширину", () => { if (Sel) _wave.ZoomToSelection(); }));
                 zoomBar.Children.Add(ZBtn("Весь звук", "Показать звук целиком", _wave.ZoomAll));
                 zoomBar.Children.Add(zoomText);
                 zoomBar.Children.Add(zoomHint);
@@ -176,13 +174,12 @@ namespace DazzlePad.Views
                 _status.SetResourceReference(TextBlock.ForegroundProperty, "Accent2Brush");
 
                 // ---- кнопки внизу
-                _play.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
                 _play.Focusable = false;
                 _play.Click += (_, _) => TogglePlay();
                 var cancel = new Button { Content = "Закрыть", Focusable = false };
                 cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
                 cancel.Click += (_, _) => _w.Close();
-                var ok = new Button { Content = "Сохранить", Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 9, 22, 9), Focusable = false };
+                var ok = new Button { Content = "Сохранить", Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 0, 22, 0), Focusable = false };
                 ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBtn");
                 ok.Click += (_, _) => Save();
                 var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
@@ -220,12 +217,12 @@ namespace DazzlePad.Views
                     if (pm.TryGetValue(PreviewKey, out double p))
                     {
                         _wave.Playhead = _playFrom + p * _playLen;
-                        _play.Content = "■  Стоп";
+                        Ui.SetLabel(_play, "stop-fill", "Стоп");
                     }
                     else
                     {
                         _wave.Playhead = double.NaN;
-                        _play.Content = "▶  Слушать";
+                        Ui.SetLabel(_play, "play-fill", "Слушать");
                     }
                     _wave.InvalidateVisual();
                 };
@@ -236,10 +233,10 @@ namespace DazzlePad.Views
                 _w.ShowDialog();
             }
 
-            Button Tool(string text, string tip, Action act, Func<bool> enabled)
+            Button Tool(object text, string tip, Action act, Func<bool> enabled)
             {
-                var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 5, 0), MinWidth = 36, Focusable = false };
-                b.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
+                var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 4, 0), MinWidth = 36, Focusable = false };
+                b.SetResourceReference(FrameworkElement.StyleProperty, "ToolBtn");
                 ToolTipService.SetShowOnDisabled(b, true);
                 b.Click += (_, _) => act();
                 _needs.Add((b, enabled));
@@ -251,7 +248,7 @@ namespace DazzlePad.Views
             {
                 _sources.Children.Clear();
                 if (!_doc.Stems) return;
-                var lbl = new TextBlock { Text = "Что слышно:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), FontSize = 13 };
+                var lbl = new TextBlock { Text = "Что слышно:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 8), FontSize = 13 };
                 lbl.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 _sources.Children.Add(lbl);
                 var chips = new List<(AudioDoc.Track t, CheckBox cb)>();
@@ -266,7 +263,7 @@ namespace DazzlePad.Views
                 }
                 foreach (var t in _doc.Tracks)
                 {
-                    var cb = new CheckBox { Content = StemMix.IsApp(t.Key) ? "🎯  " + t.Title : t.Title, IsChecked = t.On, Focusable = false };
+                    var cb = new CheckBox { Content = Ui.Label(StemMix.IconFor(t.Key), StemMix.Clean(t.Title)), IsChecked = t.On, Focusable = false };
                     cb.SetResourceReference(FrameworkElement.StyleProperty, "CheckChip");
                     ToolTipService.SetShowOnDisabled(cb, true);
                     var track = t;
@@ -312,7 +309,7 @@ namespace DazzlePad.Views
                 if (!op(_doc)) { Say("Здесь нечего менять."); return; }
                 _wave.Marks.Clear();
                 Refresh(null);
-                Say("✓ " + what + (whole ? " (весь звук)" : ""));
+                Say("" + what + (whole ? " (весь звук)" : ""));
             }
 
             void Cut(bool toClipboard)
@@ -324,7 +321,7 @@ namespace DazzlePad.Views
                 _wave.Marks.Clear();
                 _wave.Marks.Add(a);
                 Refresh(a);
-                Say($"✓ вырезано {F(b - a)}" + (toClipboard ? " и скопировано" : ""));
+                Say($"Вырезано {F(b - a)}" + (toClipboard ? " и скопировано" : ""));
             }
 
             void Crop()
@@ -334,7 +331,7 @@ namespace DazzlePad.Views
                 if (!_doc.Crop(a, b)) return;
                 _wave.Marks.Clear();
                 Refresh(0);
-                Say($"✓ оставлено {F(b - a)}");
+                Say($"Оставлено {F(b - a)}");
             }
 
             void Copy()
@@ -342,7 +339,7 @@ namespace DazzlePad.Views
                 if (!Sel) return;
                 var (a, b) = Range();
                 _clipboard = _doc.Copy(a, b);
-                Say($"📋 скопировано {F(b - a)} — вставьте сюда или в другой звук (Ctrl+V)");
+                Say($"Скопировано {F(b - a)} — вставьте сюда или в другой звук (Ctrl+V)");
                 UpdateUi();
             }
 
@@ -378,7 +375,7 @@ namespace DazzlePad.Views
                 if (at > 0) _wave.Marks.Add(at);
                 if (at + len < _doc.Duration - 1e-6) _wave.Marks.Add(at + len);
                 Refresh((at, at + len));
-                Say($"✓ {what}: {F(len)}" + (_doc.Stems && clip.PerTrack == null ? " — на дорожку «Вставки»" : ""));
+                Say($"Вставлено, {what}: {F(len)}" + (_doc.Stems && clip.PerTrack == null ? " — на дорожку «Вставки»" : ""));
             }
 
             async void InsertSound(bool atEnd)
@@ -413,7 +410,7 @@ namespace DazzlePad.Views
                         if (!_doc.InsertSilence(at, d)) return;
                         _wave.Marks.Clear();
                         Refresh((at, at + d));
-                        Say($"✓ пауза {F(d)}");
+                        Say($"Пауза {F(d)}");
                     };
                     m.Items.Add(mi);
                 }
@@ -435,8 +432,8 @@ namespace DazzlePad.Views
                 _redo.ToolTip = _doc.RedoWhat is string r ? $"Вернуть: {r} (Ctrl+Y)" : "Вернуть (Ctrl+Y)";
                 string len = "длина " + F(_doc.Duration) + (Math.Abs(_doc.Duration - _s.Duration) > 0.01 ? $" (было {F(_s.Duration)})" : "");
                 _info.Text = Sel
-                    ? $"Выделено с {F(_wave.SelStart)} по {F(_wave.SelEnd)} — {F(_wave.SelEnd - _wave.SelStart)}  ·  {len}"
-                    : $"Курсор {F(_wave.CursorPos)}  ·  {len}" + (_clipboard != null ? $"  ·  в буфере {F(_clipboard.Frames / (double)_sr)}" : "");
+                    ? $"Выделено с {F(_wave.SelStart)} по {F(_wave.SelEnd)} — {F(_wave.SelEnd - _wave.SelStart)}, {len}"
+                    : $"Курсор {F(_wave.CursorPos)}, {len}" + (_clipboard != null ? $", в буфере {F(_clipboard.Frames / (double)_sr)}" : "");
             }
 
             // ================================================================ прослушивание
@@ -532,7 +529,7 @@ namespace DazzlePad.Views
                             try { File.Delete(old); } catch { }
                     }
                     App.Library.Commit();
-                    _owner.Notify($"🎛 Сохранено: {F(mix.Length / 2.0 / _sr)}");
+                    _owner.Notify($"Сохранено: {F(mix.Length / 2.0 / _sr)}");
                     _w.DialogResult = true;
                 }
                 catch (Exception ex) { Say("Не удалось сохранить: " + ex.Message); }

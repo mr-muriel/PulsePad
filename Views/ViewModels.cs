@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 using DazzlePad.Input;
 
@@ -25,7 +26,7 @@ namespace DazzlePad.Views
     public static class Palette
     {
         static readonly string[] Hex =
-            { "#8B5CF6", "#22D3EE", "#FF4D8D", "#FFB547", "#3DDC97", "#FF6B4A", "#B06BFF", "#4AD6FF", "#F472B6", "#A3E635" };
+            { "#7BA7FF", "#5CCDB8", "#FF7D95", "#FFBE5C", "#96CF62", "#FF8F5E", "#B794FF", "#63C1F0", "#F07FB4", "#D3C055" };
 
         public static Color ForCategory(string cat)
         {
@@ -53,20 +54,21 @@ namespace DazzlePad.Views
             return b;
         }
 
-        public static RadialGradientBrush Glow(string cat) => Glow(ForCategory(cat));
-
-        public static RadialGradientBrush Glow(Color c)
+        /// <summary>
+        /// Цвет пэда: оттенок звука при яркости, подобранной под тему. Простое смешивание с фоном давало грязно-серые тона.
+        /// lit — «зажжённая» часть играющего пэда.
+        /// </summary>
+        public static Color Pad(Color c, bool lit)
         {
-            var b = new RadialGradientBrush(Color.FromArgb(0x55, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B))
-            {
-                Center = new Point(0, 0),
-                GradientOrigin = new Point(0, 0),
-                RadiusX = 0.9,
-                RadiusY = 1.2,
-            };
-            b.Freeze();
-            return b;
+            var alt = ColorButton.ToHsv(ThemeManager.C("PanelAltColor"));
+            var (h, s, _) = ColorButton.ToHsv(c);
+            return alt.v < 0.6
+                ? ColorButton.FromHsv(h, Math.Min(0.72, s * (lit ? 0.95 : 0.8)), Math.Min(0.75, alt.v + (lit ? 0.33 : 0.11)))
+                : ColorButton.FromHsv(h, Math.Min(0.65, s) * (lit ? 0.7 : 0.28), lit ? 0.93 : 0.96);
         }
+
+        public static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+            (byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
     }
 
     public sealed class TileVM : Observable
@@ -77,7 +79,12 @@ namespace DazzlePad.Views
         public string Id => Sound.Id;
         public string Name => Sound.Name;
         public SolidColorBrush Accent => Palette.Brush(Palette.ForSound(Sound));
-        public RadialGradientBrush Glow => Palette.Glow(Palette.ForSound(Sound));
+        /// <summary>Фон пэда: цвет звука, приглушённый под тему.</summary>
+        public SolidColorBrush PadBrush => Palette.Brush(Palette.Pad(Palette.ForSound(Sound), lit: false));
+        /// <summary>«Зажжённая» часть играющего пэда.</summary>
+        public Color LitColor => Palette.Pad(Palette.ForSound(Sound), lit: true);
+        /// <summary>Цвет значка на пэде: чуть ближе к тексту, чтобы читался и на светлых темах.</summary>
+        public SolidColorBrush Ink => Palette.Brush(Palette.Mix(Palette.ForSound(Sound), ThemeManager.C("TextColor"), 0.35));
         public ImageSource? Cover => CoverHelper.Load(Sound.CoverPath, 360);
         public bool HasCover => Cover != null;
         public string HotkeyText => Hotkey.Pretty(Sound.Hotkey);
@@ -120,7 +127,7 @@ namespace DazzlePad.Views
 
         public void Refresh()
         {
-            Raise(nameof(Name)); Raise(nameof(Accent)); Raise(nameof(Glow)); Raise(nameof(HotkeyText));
+            Raise(nameof(Name)); Raise(nameof(Accent)); Raise(nameof(PadBrush)); Raise(nameof(LitColor)); Raise(nameof(Ink)); Raise(nameof(HotkeyText));
             Raise(nameof(HasHotkey)); Raise(nameof(Favorite)); Raise(nameof(Loop)); Raise(nameof(DurationText));
             Raise(nameof(CategoryText)); Raise(nameof(Missing)); Raise(nameof(Cover)); Raise(nameof(HasCover));
         }
@@ -132,12 +139,12 @@ namespace DazzlePad.Views
 
         public string Key { get; init; } = "";
         public string Title { get; init; } = "";
-        public string Icon { get; init; } = "";
+        public string Icon { get; init; } = "";          // эмодзи, если его выбрал пользователь
+        public string IconKind { get; init; } = "";      // векторный значок
         public int Count { get; init; }
         public Brush IconBrush { get; init; } = Brushes.White;
         public ImageSource? IconImage { get; init; }
         public bool HasImage => IconImage != null;
-        public bool HasGlyph => IconImage == null;
         public bool IsUser => Key != All && Key != Library.ReplayCategory;
     }
 }

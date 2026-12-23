@@ -12,13 +12,13 @@ namespace DazzlePad.Core
     {
         public string Id { get; set; } = "";
         public string Name { get; set; } = "Моя тема";
-        public string Bg { get; set; } = "#0A0C11";
-        public string Panel { get; set; } = "#11141C";
-        public string PanelAlt { get; set; } = "#171B26";
-        public string Text { get; set; } = "#E8EAF2";
-        public string Muted { get; set; } = "#8A90A6";
-        public string Accent { get; set; } = "#8B5CF6";
-        public string Accent2 { get; set; } = "#22D3EE";
+        public string Bg { get; set; } = "#1D2127";
+        public string Panel { get; set; } = "#252A31";
+        public string PanelAlt { get; set; } = "#2F353E";
+        public string Text { get; set; } = "#EDF0F3";
+        public string Muted { get; set; } = "#99A3AF";
+        public string Accent { get; set; } = "#8AB4FF";
+        public string Accent2 { get; set; } = "#6FD6C0";
 
         public CustomTheme Clone() => (CustomTheme)MemberwiseClone();
 
@@ -60,20 +60,20 @@ namespace DazzlePad.Core
         public CustomTheme Sanitized()
         {
             var c = Clone();
-            c.Bg = PaletteBuilder.Norm(Bg, "#0A0C11");
-            c.Panel = PaletteBuilder.Norm(Panel, "#11141C");
-            c.PanelAlt = PaletteBuilder.Norm(PanelAlt, "#171B26");
-            c.Text = PaletteBuilder.Norm(Text, "#E8EAF2");
-            c.Muted = PaletteBuilder.Norm(Muted, "#8A90A6");
-            c.Accent = PaletteBuilder.Norm(Accent, "#8B5CF6");
-            c.Accent2 = PaletteBuilder.Norm(Accent2, "#22D3EE");
+            c.Bg = PaletteBuilder.Norm(Bg, "#1D2127");
+            c.Panel = PaletteBuilder.Norm(Panel, "#252A31");
+            c.PanelAlt = PaletteBuilder.Norm(PanelAlt, "#2F353E");
+            c.Text = PaletteBuilder.Norm(Text, "#EDF0F3");
+            c.Muted = PaletteBuilder.Norm(Muted, "#99A3AF");
+            c.Accent = PaletteBuilder.Norm(Accent, "#8AB4FF");
+            c.Accent2 = PaletteBuilder.Norm(Accent2, "#6FD6C0");
             c.Name = string.IsNullOrWhiteSpace(Name) ? "Моя тема" : Name.Trim();
             return c;
         }
     }
 
     /// <summary>
-    /// Генератор палитры (тот же набор ключей, что у встроенных тем в Themes/Palettes).
+    /// Генератор палитры для встроенных и своих тем.
     /// Выдаёт XAML ResourceDictionary строкой — её загружает ThemeManager.
     /// </summary>
     public static class PaletteBuilder
@@ -132,10 +132,11 @@ namespace DazzlePad.Core
             bool dark = Luminance(t.Bg) < 0.35;
             string hover = Mix(t.PanelAlt, t.Text, dark ? 0.06 : 0.05);
             string line = Mix(t.PanelAlt, t.Text, dark ? 0.11 : 0.09);
-            string danger = dark ? "#FF4D6D" : "#E11D48";
-            string warn = dark ? "#FFB547" : "#D97706";
-            double accLum = (Luminance(t.Accent) + Luminance(t.Accent2)) / 2;
-            string on = accLum > 0.55 ? "#111113" : "#FFFFFF";
+            string danger = dark ? "#FF6B6B" : "#CC2B3B";
+            string warn = dark ? "#FFC061" : "#A85B00";
+            // текст на акценте: тёмный или белый — что контрастнее
+            double lum = Luminance(t.Accent);
+            string on = (lum + 0.05) / 0.056 > 1.05 / (lum + 0.05) ? "#12161C" : "#FFFFFF";
             return BuildXaml(t.Name, dark, t.Bg, t.Panel, t.PanelAlt, hover, line, t.Text, t.Muted, t.Accent, t.Accent2, danger, warn, on);
         }
 
@@ -144,8 +145,8 @@ namespace DazzlePad.Core
                                        string text, string muted, string acc, string acc2, string dan, string warn, string on)
         {
             bg = Norm(bg, "#000000"); pn = Norm(pn, "#000000"); alt = Norm(alt, "#000000"); hov = Norm(hov, "#000000");
-            line = Norm(line, "#000000"); text = Norm(text, "#FFFFFF"); muted = Norm(muted, "#888888"); acc = Norm(acc, "#8B5CF6");
-            acc2 = Norm(acc2, "#22D3EE"); dan = Norm(dan, "#FF4D6D"); warn = Norm(warn, "#FFB547"); on = Norm(on, "#FFFFFF");
+            line = Norm(line, "#000000"); text = Norm(text, "#FFFFFF"); muted = Norm(muted, "#888888"); acc = Norm(acc, "#8AB4FF");
+            acc2 = Norm(acc2, "#6FD6C0"); dan = Norm(dan, "#FF4D6D"); warn = Norm(warn, "#FFB547"); on = Norm(on, "#FFFFFF");
 
             string ov = dark ? "#16FFFFFF" : "#0C000000";
             string ovs = dark ? "#28FFFFFF" : "#18000000";
@@ -153,10 +154,9 @@ namespace DazzlePad.Core
             string th = dark ? "#2EFFFFFF" : "#30000000";
             string thh = dark ? "#55FFFFFF" : "#55000000";
             string track = dark ? Mix(line, text, 0.03) : Mix(line, text, 0.06);
-            string wave = dark ? Mix(bg, pn, 0.5) : alt;
+            string wave = dark ? Mix(bg, "#000000", 0.22) : alt;
             string bannerText = dark ? Mix(warn, "#FFFFFF", 0.45) : Mix(warn, "#000000", 0.35);
             string dangerText = dark ? Mix(dan, "#FFFFFF", 0.4) : dan;
-            string glowOp = dark ? "0.55" : "0.35";
             string fav = dark ? "#FFC857" : "#E0A100";
             string esc = System.Security.SecurityElement.Escape(name) ?? "";
 
@@ -171,16 +171,11 @@ namespace DazzlePad.Core
             B("BgBrush", bg); B("PanelBrush", pn); B("PanelAltBrush", alt); B("HoverBrush", hov); B("LineBrush", line);
             B("TextBrush", text); B("MutedBrush", muted); B("AccentBrush", acc); B("Accent2Brush", acc2); B("DangerBrush", dan);
             B("WarnBrush", warn); B("OnAccentBrush", on); B("FavBrush", fav);
-            B("OverlayBrush", ov); B("OverlayStrongBrush", ovs); B("SoftBrush", soft); B("TrackBrush", track); B("KnobBrush", muted);
-            B("ThumbBrush", th); B("ThumbHoverBrush", thh); B("SelectedItemBrush", Alpha(acc, 0x22)); B("DialogBorderBrush", Alpha(acc, 0x66));
-            B("CardTintBorderBrush", Alpha(acc, 0x40)); B("ToastBrush", Alpha(alt, 0xF2)); B("ScrimBrush", Alpha(bg, 0xD9)); B("WaveBgBrush", wave);
+            B("OverlayBrush", ov); B("OverlayStrongBrush", ovs); B("SoftBrush", soft); B("TrackBrush", track); B("KnobBrush", dark ? text : "#FFFFFF");
+            B("ThumbBrush", th); B("ThumbHoverBrush", thh); B("SelectedItemBrush", Alpha(acc, dark ? 0x26 : 0x1C)); B("DialogBorderBrush", Mix(line, text, dark ? 0.08 : 0.10));
+            B("ToastBrush", Alpha(alt, 0xF8)); B("ScrimBrush", Alpha(bg, 0xD9)); B("WaveBgBrush", wave);
             B("BannerBgBrush", Alpha(warn, 0x1C)); B("BannerBorderBrush", Alpha(warn, 0x60)); B("BannerTextBrush", bannerText);
             B("DangerSoftBrush", Alpha(dan, 0x2A)); B("DangerSoftBorderBrush", Alpha(dan, 0x60)); B("DangerTextBrush", dangerText);
-            x.Append($"<LinearGradientBrush x:Key=\"AccentGradient\" StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"{acc}\" Offset=\"0\"/><GradientStop Color=\"{acc2}\" Offset=\"1\"/></LinearGradientBrush>\n");
-            x.Append($"<LinearGradientBrush x:Key=\"AccentGradientH\" StartPoint=\"0,0.5\" EndPoint=\"1,0.5\"><GradientStop Color=\"{acc}\" Offset=\"0\"/><GradientStop Color=\"{acc2}\" Offset=\"1\"/></LinearGradientBrush>\n");
-            x.Append($"<LinearGradientBrush x:Key=\"CardTintBrush\" StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"{Alpha(acc, 0x26)}\" Offset=\"0\"/><GradientStop Color=\"{Alpha(acc2, 0x0C)}\" Offset=\"1\"/></LinearGradientBrush>\n");
-            x.Append($"<DropShadowEffect x:Key=\"GlowEffect\" Color=\"{acc}\" BlurRadius=\"18\" ShadowDepth=\"0\" Opacity=\"{glowOp}\"/>\n");
-            x.Append($"<DropShadowEffect x:Key=\"TileGlowEffect\" Color=\"{acc}\" BlurRadius=\"18\" ShadowDepth=\"0\" Opacity=\"0.9\"/>\n");
             x.Append("</ResourceDictionary>");
             return x.ToString();
         }

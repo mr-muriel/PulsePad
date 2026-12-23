@@ -3,11 +3,12 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Shapes;
-using System.Windows.Threading;
 using DazzlePad.Audio;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 
 namespace DazzlePad.Views
@@ -16,7 +17,7 @@ namespace DazzlePad.Views
     public static class ReplayGallery
     {
         public static readonly (string id, string title)[] Filters =
-            { ("all", "Все"), ("today", "Сегодня"), ("week", "Неделя"), ("fav", "★ Избранные") };
+            { ("all", "Все"), ("today", "Сегодня"), ("week", "Неделя"), ("fav", "Избранные") };
 
         public static readonly (string id, string title)[] Sorts =
         {
@@ -53,52 +54,87 @@ namespace DazzlePad.Views
         }
 
         public static string DayLabel(DateTime d) =>
-            d == DateTime.Today ? "СЕГОДНЯ" : d == DateTime.Today.AddDays(-1) ? "ВЧЕРА" : d.ToString("d MMMM, dddd").ToUpperInvariant();
+            d == DateTime.Today ? "Сегодня" : d == DateTime.Today.AddDays(-1) ? "Вчера" : d.ToString("d MMMM, dddd");
 
         // ---------------------------------------------------------------- миниатюра волны
-        static readonly ConcurrentDictionary<string, float[]> Peaks = new();   // путь|время → волна
+        const int Bins = 72;
+        static readonly ConcurrentDictionary<string, Task<float[]>> Peaks = new();   // путь|время файла → волна
+        static readonly SemaphoreSlim Slots = new(2);                                // не больше двух файлов сразу: рядом играет звук
 
-        public static void LoadWave(Sound s, Canvas c, Dispatcher ui)
+        /// <summary>Волна отката; каждый файл читается один раз, сколько бы раз галерея ни перестраивалась.</summary>
+        public static MiniWave Wave(Sound s, double height)
         {
-            string key;
-            try { key = s.FullPath + "|" + File.GetLastWriteTimeUtc(s.FullPath).Ticks; }
-            catch { return; }
-            if (Peaks.TryGetValue(key, out var pk)) { DrawWave(c, pk); return; }
-            string path = s.FullPath;
-            Task.Run(() =>
-            {
-                try
-                {
-                    var mono = AudioLoader.StereoToMono(AudioLoader.Decode(path, AudioEngine.SampleRate));
-                    const int bins = 60;
-                    var p = new float[bins];
-                    int per = Math.Max(1, mono.Length / bins);
-                    for (int i = 0; i < bins; i++)
-                    {
-                        float m = 0;
-                        for (int j = i * per; j < Math.Min(mono.Length, (i + 1) * per); j++) m = Math.Max(m, Math.Abs(mono[j]));
-                        p[i] = m;
-                    }
-                    Peaks[key] = p;
-                    ui.BeginInvoke(new Action(() => DrawWave(c, p)));
-                }
-                catch { }
-            });
+            var view = new MiniWave { Height = height };
+            string path = s.FullPath, key;
+            try { key = path + "|" + File.GetLastWriteTimeUtc(path).Ticks; }
+            catch { return view; }
+            var task = Peaks.GetOrAdd(key, _ => Task.Run(() => Read(path)));
+            if (task.IsCompletedSuccessfully) view.Peaks = task.Result;
+            else task.ContinueWith(t => view.Dispatcher.BeginInvoke(new Action(() => view.Peaks = t.Result)), TaskContinuationOptions.OnlyOnRanToCompletion);
+            return view;
         }
 
-        public static void DrawWave(Canvas c, float[] p)
+        static float[] Read(string path)
         {
-            c.Children.Clear();
-            double w = c.Width / p.Length, h = c.Height;
-            for (int i = 0; i < p.Length; i++)
+            Slots.Wait();
+            try
             {
-                double bh = Math.Max(2, Math.Sqrt(Math.Min(1, p[i])) * (h - 4));
-                var r = new Rectangle { Width = Math.Max(1, w - 1), Height = bh, RadiusX = 1, RadiusY = 1 };
-                r.SetResourceReference(Shape.FillProperty, "AccentBrush");
-                Canvas.SetLeft(r, i * w);
-                Canvas.SetTop(r, (h - bh) / 2);
-                c.Children.Add(r);
+                var mono = AudioLoader.StereoToMono(AudioLoader.Decode(path, AudioEngine.SampleRate));
+                var p = new float[Bins];
+                int per = Math.Max(1, mono.Length / Bins);
+                for (int i = 0; i < Bins; i++)
+                    for (int j = i * per; j < Math.Min(mono.Length, (i + 1) * per); j++) p[i] = Math.Max(p[i], Math.Abs(mono[j]));
+                return p;
             }
+            catch { return Array.Empty<float>(); }
+            finally { Slots.Release(); }
+        }
+
+        // ---------------------------------------------------------------- общие куски разметки
+        public static Button IconButton(string kind, string tip, Action act)
+        {
+            var b = new Button { Content = Ui.Ico(kind, 17), ToolTip = tip };
+            b.SetResourceReference(FrameworkElement.StyleProperty, "IconBtn");
+            b.Click += (_, _) => act();
+            return b;
+        }
+
+        /// <summary>Кнопка «в избранное»: у избранных звезда закрашена.</summary>
+        public static Button StarButton(Sound s)
+        {
+            var b = IconButton(s.Favorite ? "star-fill" : "star", s.Favorite ? "Убрать из избранного" : "В избранное: не удалится по лимиту",
+                               () => { s.Favorite = !s.Favorite; App.Library.Commit(); });
+            if (s.Favorite) b.SetResourceReference(Control.ForegroundProperty, "FavBrush");
+            return b;
+        }
+
+        /// <summary>Кнопка «в эфир» — единственная цветная в ряду.</summary>
+        public static Button AirButton(Action act)
+        {
+            var b = IconButton("radio", "Включить в эфир", act);
+            b.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+            return b;
+        }
+
+        public static Button SortButton(Func<string> current, Action<string> set)
+        {
+            var b = new Button { Padding = new Thickness(10, 0, 10, 0) };
+            b.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
+            void Show() => b.Content = Ui.Label("arrow-up-down", SortTitle(current()), 16, 8, tail: "chevron-down");
+            Show();
+            b.Click += (_, _) =>
+            {
+                var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+                foreach (var (id, t) in Sorts)
+                {
+                    var mi = new MenuItem { Header = t, IsCheckable = true, IsChecked = id == current() };
+                    string v = id;
+                    mi.Click += (_, _) => { set(v); Show(); };
+                    m.Items.Add(mi);
+                }
+                m.IsOpen = true;
+            };
+            return b;
         }
     }
 }

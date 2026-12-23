@@ -90,7 +90,7 @@ namespace DazzlePad.Audio
                 StartFeed();
                 Hooks.Start();
                 if (S.HookApps.Count == 0)
-                    Warnings.Add("Не выбрано ни одного приложения: Настройки → «Куда выводить звуки» → «＋ Приложение».");
+                    Warnings.Add("Не выбрано ни одного приложения: Настройки, раздел «Вывод звука», кнопка «Приложение».");
             }
             else
             {

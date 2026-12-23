@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using DazzlePad.Input;
+using DazzlePad.Controls;
 
 namespace DazzlePad.Controls
 {
@@ -9,7 +10,7 @@ namespace DazzlePad.Controls
     public sealed class HotkeyBox : Grid
     {
         readonly Button _btn = new();
-        readonly Button _clear = new() { Content = "✕", Width = 38, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Убрать сочетание" };
+        readonly Button _clear = new() { Content = Ui.Ico("x"), Width = 38, Margin = new Thickness(6, 0, 0, 0), ToolTip = "Убрать сочетание" };
         bool _waiting;
         string _value = "";
 
@@ -52,8 +53,8 @@ namespace DazzlePad.Controls
                 return;
             }
             _waiting = true;
-            _btn.Content = "Нажмите сочетание…  (Esc — отмена)";
-            _btn.Foreground = (System.Windows.Media.Brush)FindResource("Accent2Brush");
+            _btn.Content = "Нажмите сочетание, Esc — отмена";
+            _btn.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
             kb.BeginCapture(hk =>
             {
                 _waiting = false;
@@ -76,7 +77,7 @@ namespace DazzlePad.Controls
         {
             if (_waiting) return;
             string t = Hotkey.Pretty(_value);
-            _btn.Content = t.Length > 0 ? "⌨  " + t : "Не назначено — нажмите, чтобы задать";
+            _btn.Content = t.Length > 0 ? t : "Не назначено";
             _btn.ClearValue(Control.ForegroundProperty);
             if (t.Length == 0 && IsLoaded) _btn.Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush");
             _clear.Visibility = t.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

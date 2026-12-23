@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using DazzlePad.Audio;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 
 namespace DazzlePad.Views
@@ -35,21 +36,21 @@ namespace DazzlePad.Views
                     _ => Item.Author,
                 });
                 if (Item.ViaYtDlp && Item.Author.Length > 0) parts.Add(Item.Author);
-                return string.Join("  ·  ", parts);
+                return string.Join(", ", parts);
             }
         }
 
         bool _playing, _loading, _added, _adding;
-        public bool IsPlaying { get => _playing; set { if (Set(ref _playing, value)) Raise(nameof(PlayGlyph)); } }
-        public bool IsLoading { get => _loading; set { if (Set(ref _loading, value)) Raise(nameof(PlayGlyph)); } }
+        public bool IsPlaying { get => _playing; set { if (Set(ref _playing, value)) Raise(nameof(PlayKind)); } }
+        public bool IsLoading { get => _loading; set { if (Set(ref _loading, value)) Raise(nameof(PlayKind)); } }
         public bool Added { get => _added; set { if (Set(ref _added, value)) { Raise(nameof(AddText)); Raise(nameof(CanAdd)); } } }
         public bool Adding { get => _adding; set { if (Set(ref _adding, value)) { Raise(nameof(AddText)); Raise(nameof(CanAdd)); } } }
-        public string PlayGlyph => _loading ? "…" : _playing ? "■" : "▶";
+        public string PlayKind => _loading ? "ellipsis" : _playing ? "stop-fill" : "play-fill";
 
         string _note = "";
         public string Note { get => _note; set { if (Set(ref _note, value)) Raise(nameof(HasNote)); } }
         public bool HasNote => _note.Length > 0;
-        public string AddText => _added ? "✓  Добавлено" : _adding ? "Скачиваю…" : "＋  В библиотеку";
+        public object AddText => _added ? Ui.Label("check", "Добавлено") : _adding ? "Скачиваю…" : Ui.Label("plus", "В библиотеку");
         public bool CanAdd => !_added && !_adding;
     }
 
@@ -58,7 +59,7 @@ namespace DazzlePad.Views
     {
         const string PreviewKey = "__catalog__";
         const string NoCategory = "Без категории";
-        const string NewCategory = "＋ Новая категория…";
+        const string NewCategory = "Новая категория…";
 
         MainWindow? _main;
         string _mode = "mi";
@@ -146,8 +147,8 @@ namespace DazzlePad.Views
             LinkRow.Visibility = _mode == "link" ? Visibility.Visible : Visibility.Collapsed;
             TrendBtn.Visibility = _mode == "mi" ? Visibility.Visible : Visibility.Collapsed;
             QueryBox.Tag = _mode == "music"
-                ? "🔍   Исполнитель и песня — или ссылка YouTube / SoundCloud / Spotify"
-                : "🔍   Что найти? Например: bruh, airhorn, vine boom, смех…";
+                ? "Исполнитель и песня — или ссылка YouTube / SoundCloud / Spotify"
+                : "Что найти? Например: bruh, airhorn, vine boom, смех…";
             Status.Text = _mode switch
             {
                 "mi" => "Мемные звуки с MyInstants. Найдите что-нибудь или откройте «В тренде».",
@@ -192,10 +193,10 @@ namespace DazzlePad.Views
                 var items = await SoundCatalog.MyInstantsTrending(S.CatalogRegion, page, ct);
                 if (ct.IsCancellationRequested) return;
                 Show(items, page, more: items.Count >= 20);
-                Status.Text = items.Count == 0 && page == 1 ? "Ничего не загрузилось — попробуйте поиск." : "🔥 Популярное на MyInstants";
+                Status.Text = items.Count == 0 && page == 1 ? "Ничего не загрузилось — попробуйте поиск." : "Популярное на MyInstants";
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "⚠  " + ex.Message; }
+            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "" + ex.Message; }
         }
 
         async Task DoSearch(int page)
@@ -220,7 +221,7 @@ namespace DazzlePad.Views
                         var found = await ResolveAny(q, ct);
                         if (ct.IsCancellationRequested) return;
                         _rows.Insert(0, new CatalogRowVM(found) { Added = AlreadyInLibrary(found) });
-                        Status.Text = "Нашёл! Послушайте ▶ и нажмите «В библиотеку».";
+                        Status.Text = "Нашёл! Послушайте и нажмите «В библиотеку».";
                         return;
                     }
                     Status.Text = "Ищу на YouTube…";
@@ -239,7 +240,7 @@ namespace DazzlePad.Views
                 if (_mode == "music" && _rows.Count > 0) Credits.Visibility = Visibility.Visible;
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "⚠  " + ex.Message; }
+            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "" + ex.Message; }
         }
 
         void Show(List<CatalogItem> items, int page, bool more)
@@ -273,11 +274,11 @@ namespace DazzlePad.Views
                 var item = await ResolveAny(url, ct);
                 if (ct.IsCancellationRequested) return;
                 _rows.Insert(0, new CatalogRowVM(item) { Added = AlreadyInLibrary(item) });
-                Status.Text = "Нашёл! Послушайте ▶ и нажмите «В библиотеку».";
+                Status.Text = "Нашёл! Послушайте и нажмите «В библиотеку».";
                 LinkBox.SelectAll();
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "⚠  " + ex.Message; }
+            catch (Exception ex) { if (!ct.IsCancellationRequested) Status.Text = "" + ex.Message; }
         }
 
         /// <summary>Любая ссылка: музыка (YouTube/SoundCloud/Spotify) — через yt-dlp, остальное — поиск аудио на странице.</summary>
@@ -331,9 +332,9 @@ namespace DazzlePad.Views
                 // прослушивание — только вам, в эфир не уходит
                 bool ok = App.Audio.Play(PreviewKey, data, 1f, false, toCable: false, toMonitor: true);
                 if (ok) { row.IsPlaying = true; _playingRow = row; }
-                else Status.Text = "⚠  Наушники не подключены (Настройки → «Слышать звуки в наушниках»), прослушать нельзя.";
+                else Status.Text = "Наушники не подключены (Настройки → «Слышать звуки в наушниках»), прослушать нельзя.";
             }
-            catch (Exception ex) { Status.Text = "⚠  " + ex.Message; }
+            catch (Exception ex) { Status.Text = "" + ex.Message; }
             finally { row.IsLoading = false; }
         }
 
@@ -352,12 +353,12 @@ namespace DazzlePad.Views
                 s.Credit = $"{row.Item.Credit} · {row.Item.AudioUrl}";
                 App.Library.Commit();
                 row.Added = true;
-                _main?.Notify($"＋ «{s.Name}» → {(cat.Length > 0 ? cat : "библиотека")}");
+                _main?.Notify($"«{s.Name}» добавлен в {(cat.Length > 0 ? $"«{cat}»" : "библиотеку")}");
                 // обложка трека — в фоне, не получилось — ну и ладно
                 if (row.Item.Thumb.Length > 0)
                     _ = CoverHelper.Fetch(s, row.Item.Thumb, youtube: row.Item.Thumb.Contains("ytimg.com", StringComparison.OrdinalIgnoreCase));
             }
-            catch (Exception ex) { Status.Text = "⚠  " + ex.Message; }
+            catch (Exception ex) { Status.Text = "" + ex.Message; }
             finally { row.Adding = false; }
         }
 

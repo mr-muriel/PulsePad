@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using DazzlePad.Audio;
+using DazzlePad.Controls;
 
 namespace DazzlePad.Views
 {
@@ -32,18 +33,19 @@ namespace DazzlePad.Views
             hint.SetResourceReference(FrameworkElement.StyleProperty, "Muted");
             hint.FontSize = 12.5;
 
-            var search = new TextBox { Tag = "🔍   Найти приложение…", Margin = new Thickness(0, 0, 0, 10) };
+            var search = Ui.Search("Название приложения");
+            search.Margin = new Thickness(0, 0, 0, 10);
             var list = new StackPanel();
             var scroll = new ScrollViewer { Content = list, Height = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 6, 0) };
             var status = new TextBlock { Text = "Ищу запущенные приложения…", Margin = new Thickness(4, 10, 0, 0) };
             status.SetResourceReference(FrameworkElement.StyleProperty, "Muted");
             list.Children.Add(status);
 
-            var refresh = new Button { Content = "↻  Обновить список" };
+            var refresh = new Button { Content = Ui.Label("refresh-cw", "Обновить список") };
             refresh.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
             var cancel = new Button { Content = "Отмена", IsCancel = true };
             cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
-            var ok = new Button { Content = "Добавить", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 9, 22, 9), IsEnabled = false };
+            var ok = new Button { Content = "Добавить", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 0, 22, 0), IsEnabled = false };
             ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBtn");
 
             var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
@@ -106,7 +108,7 @@ namespace DazzlePad.Views
             {
                 bool added = have.Contains(a.Name);
                 var name = new TextBlock { Text = a.Title, FontWeight = FontWeights.SemiBold, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330 };
-                var exe = new TextBlock { Text = a.Name + ".exe" + (added ? "  ·  уже добавлено" : ""), FontSize = 11.5 };
+                var exe = new TextBlock { Text = a.Name + ".exe" + (added ? ", уже добавлено" : ""), FontSize = 11.5 };
                 exe.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 info.Children.Add(name);
@@ -117,7 +119,7 @@ namespace DazzlePad.Views
                 {
                     var badge = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
                     badge.SetResourceReference(Border.BackgroundProperty, "SoftBrush");
-                    var bt = new TextBlock { Text = "♪ играет звук", FontSize = 11, FontWeight = FontWeights.SemiBold };
+                    var bt = new TextBlock { Text = "играет звук", FontSize = 11, FontWeight = FontWeights.SemiBold };
                     bt.SetResourceReference(TextBlock.ForegroundProperty, "Accent2Brush");
                     badge.Child = bt;
                     DockPanel.SetDock(badge, Dock.Right);

@@ -29,7 +29,7 @@ namespace DazzlePad.Views
 
             var cancel = new Button { Content = "Отмена", IsCancel = true };
             cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
-            var ok = new Button { Content = "Готово", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 9, 22, 9) };
+            var ok = new Button { Content = "Готово", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(22, 0, 22, 0) };
             ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBtn");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
             buttons.Children.Add(cancel);

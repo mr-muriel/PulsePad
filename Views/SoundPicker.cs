@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 
 namespace DazzlePad.Views
@@ -22,28 +23,23 @@ namespace DazzlePad.Views
             Result? result = null;
             Window? w = null;
 
-            var search = new TextBox { Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(10, 7, 10, 7) };
-            var ph = new TextBlock { Text = "🔍  Поиск по названию…", IsHitTestVisible = false, Margin = new Thickness(13, 8, 0, 0), Opacity = 0.6 };
-            var searchBox = new Grid();
-            searchBox.Children.Add(search);
-            searchBox.Children.Add(ph);
+            var search = Ui.Search("Название звука");
+            search.Margin = new Thickness(0, 0, 0, 10);
 
             var list = new ListBox { Height = 380, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
-            list.SetResourceReference(FrameworkElement.StyleProperty, "SideList");
             ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
 
             void Fill()
             {
                 string q = search.Text.Trim();
-                ph.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
                 list.Items.Clear();
                 foreach (var s in App.Library.Sounds.Where(x => x.Id != excludeId && System.IO.File.Exists(x.FullPath)
                                                                 && (q.Length == 0 || x.Name.Contains(q, StringComparison.OrdinalIgnoreCase))))
                 {
-                    var name = new TextBlock { Text = (s.Favorite ? "★ " : "") + s.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+                    var name = new TextBlock { Text = s.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
                     var meta = new TextBlock
                     {
-                        Text = (s.Category.Length > 0 ? s.Category : "Без категории") + " · " + TimeSpan.FromSeconds(s.Duration).ToString(@"m\:ss"),
+                        Text = (s.Category.Length > 0 ? s.Category : "Без категории") + ", " + TimeSpan.FromSeconds(s.Duration).ToString(@"m\:ss"),
                         FontSize = 11.5,
                     };
                     meta.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
@@ -68,7 +64,7 @@ namespace DazzlePad.Views
                 else if (e.Key == Key.Up && list.Items.Count > 0) { list.SelectedIndex = Math.Max(0, list.SelectedIndex - 1); e.Handled = true; }
             };
 
-            var file = new Button { Content = "📁  Файл с диска…" };
+            var file = new Button { Content = Ui.Label("folder", "Файл с диска…") };
             file.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
             file.Click += (_, _) =>
             {
@@ -82,7 +78,7 @@ namespace DazzlePad.Views
             var cancel = new Button { Content = "Отмена", Margin = new Thickness(10, 0, 0, 0) };
             cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
             cancel.Click += (_, _) => w!.Close();
-            var ok = new Button { Content = "Выбрать", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(20, 8, 20, 8) };
+            var ok = new Button { Content = "Выбрать", IsDefault = true, Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(20, 0, 20, 0) };
             ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBtn");
             ok.Click += (_, _) => Accept();
             var buttons = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
@@ -97,7 +93,7 @@ namespace DazzlePad.Views
             head.SetResourceReference(FrameworkElement.StyleProperty, "H2");
             var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
             panel.Children.Add(head);
-            panel.Children.Add(searchBox);
+            panel.Children.Add(search);
             panel.Children.Add(list);
             panel.Children.Add(buttons);
             var root = new Border { Child = panel };

@@ -26,6 +26,7 @@ namespace DazzlePad.Views
         public SettingsWindow()
         {
             InitializeComponent();
+            Nav.SelectedIndex = 0;
             _s = App.Settings.Clone();
             _themeAtOpen = ThemeManager.Current;
             BuildThemePicker();
@@ -71,9 +72,9 @@ namespace DazzlePad.Views
             SyncSettingsBox.IsChecked = _s.SyncSettings;
             AutoAppsBox.IsChecked = _s.ReplayAutoApps;
             OverlayToastBox.IsChecked = _s.OverlayToasts;
-            var corners = new[] { ("tl", "↖  Слева сверху"), ("tr", "↗  Справа сверху"), ("bl", "↙  Слева снизу"), ("br", "↘  Справа снизу") };
+            var corners = new[] { ("tl", "arrow-up-left", "Слева сверху"), ("tr", "arrow-up-right", "Справа сверху"), ("bl", "arrow-down-left", "Слева снизу"), ("br", "arrow-down-right", "Справа снизу") };
             OverlayChips(ToastCornerPanel, corners, _s.OverlayCorner, v => _s.OverlayCorner = v);
-            OverlayChips(IndicatorModePanel, new[] { ("game", "Только поверх игр (на весь экран)"), ("always", "Всегда"), ("off", "Не показывать") }, _s.IndicatorMode, v => _s.IndicatorMode = v);
+            OverlayChips(IndicatorModePanel, new[] { ("game", "", "Только поверх игр (на весь экран)"), ("always", "", "Всегда"), ("off", "", "Не показывать") }, _s.IndicatorMode, v => _s.IndicatorMode = v);
             OverlayChips(IndicatorCornerPanel, corners, _s.IndicatorCorner, v => _s.IndicatorCorner = v);
             BuildIgnore();
             MaxSlider.Value = _s.MaxReplays;
@@ -117,6 +118,15 @@ namespace DazzlePad.Views
             UpdateTexts();
         }
 
+        // ------------------------------------------------ разделы
+        void Nav_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (Sections == null) return;
+            for (int i = 0; i < Sections.Children.Count; i++)
+                Sections.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+            Body.ScrollToTop();
+        }
+
         // ------------------------------------------------ «в приложения» (встраивание, как у Soundpad)
         readonly System.Windows.Threading.DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
         readonly Dictionary<string, TextBlock> _hookStates = new(StringComparer.OrdinalIgnoreCase);
@@ -139,7 +149,7 @@ namespace DazzlePad.Views
             _hookStates.Clear();
             if (_s.HookApps.Count == 0)
             {
-                var none = new TextBlock { Text = "Пусто — добавьте Discord или игру кнопкой «＋ Приложение».", Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
+                var none = new TextBlock { Text = "Пусто — добавьте Discord или игру кнопкой «Приложение».", Margin = new Thickness(8), TextWrapping = TextWrapping.Wrap };
                 none.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 HookList.Children.Add(none);
             }
@@ -151,7 +161,7 @@ namespace DazzlePad.Views
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 info.Children.Add(name);
                 info.Children.Add(state);
-                var del = new Button { Content = "✕", ToolTip = "Убрать из списка", Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center };
+                var del = new Button { Content = Ui.Ico("x"), ToolTip = "Убрать из списка", Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
                 del.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
                 string a = app;
                 del.Click += (_, _) => { _s.HookApps.RemoveAll(x => x.Equals(a, StringComparison.OrdinalIgnoreCase)); BuildHookList(); };
@@ -200,7 +210,7 @@ namespace DazzlePad.Views
                 if (!saved || !snap.TryGetValue(app, out var st)) text = "начнёт работать после «Сохранить»";
                 else switch (st.State)
                 {
-                    case HookManager.State.Connected: text = "✓ подключено"; brush = "Accent2Brush"; break;
+                    case HookManager.State.Connected: text = "подключено"; brush = "Accent2Brush"; break;
                     case HookManager.State.Waiting: text = st.Detail.Length > 0 && st.Detail != "не запущено" ? st.Detail : "ждём запуска приложения"; break;
                     default: text = st.Detail; brush = "WarnBrush"; break;
                 }
@@ -213,8 +223,8 @@ namespace DazzlePad.Views
             else if (!saved) { status = "нажмите «Сохранить», чтобы включить"; sbrush = "WarnBrush"; }
             else if (_s.HookApps.Count == 0) { status = "добавьте хотя бы одно приложение"; sbrush = "WarnBrush"; }
             else if (App.Audio.InjectStale) { status = "приложение включило микрофон ещё до PulsePad — перезайдите в голосовой канал (выйти и зайти снова)"; sbrush = "WarnBrush"; }
-            else if (App.Audio.InjectAlive) { status = "✓ работает — приложение слушает микрофон, звуки уходят"; sbrush = "Accent2Brush"; }
-            else if (App.Audio.Hooks.AnyConnected) { status = "✓ подключено. Звуки пойдут, как только приложение включит микрофон (зайдите в голосовой канал)"; sbrush = "Accent2Brush"; }
+            else if (App.Audio.InjectAlive) { status = "работает — приложение слушает микрофон, звуки уходят"; sbrush = "Accent2Brush"; }
+            else if (App.Audio.Hooks.AnyConnected) { status = "подключено. Звуки пойдут, как только приложение включит микрофон (зайдите в голосовой канал)"; sbrush = "Accent2Brush"; }
             else if (!App.Audio.InjectConnected) { status = "нет связи: " + App.Audio.InjectError; sbrush = "WarnBrush"; }
             else { status = "ждём, пока вы запустите приложение из списка"; sbrush = "MutedBrush"; }
             ApoStatus.Text = status;
@@ -249,7 +259,7 @@ namespace DazzlePad.Views
             string od = SyncManager.SuggestOneDrive() ?? "";
             if (Paths.Synced)
             {
-                SyncStatus.Text = "✓ включена — " + Paths.Lib;
+                SyncStatus.Text = "включена — " + Paths.Lib;
                 SyncStatus.SetResourceReference(TextBlock.ForegroundProperty, "Accent2Brush");
             }
             else if (!string.IsNullOrWhiteSpace(App.Settings.SyncFolder))
@@ -361,7 +371,7 @@ namespace DazzlePad.Views
                 cb.MouseRightButtonUp += (_, e) =>
                 {
                     var m = new ContextMenu();
-                    var mi = new MenuItem { Header = $"🗑   Убрать «{name}»" };
+                    var mi = new MenuItem { Header = Ui.Label("trash-2", $"Убрать «{name}»") };
                     mi.Click += (_, _) =>
                     {
                         _s.ReplayApps.RemoveAll(a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
@@ -383,13 +393,13 @@ namespace DazzlePad.Views
 
         void PickSys_Click(object sender, RoutedEventArgs e) => BuildApps();
 
-        void OverlayChips(WrapPanel panel, (string id, string label)[] items, string current, Action<string> set)
+        void OverlayChips(WrapPanel panel, (string id, string icon, string label)[] items, string current, Action<string> set)
         {
             panel.Children.Clear();
             string group = Guid.NewGuid().ToString("N");
-            foreach (var (id, label) in items)
+            foreach (var (id, icon, label) in items)
             {
-                var rb = new RadioButton { Content = label, GroupName = group, IsChecked = id == current, Margin = new Thickness(0, 0, 6, 6) };
+                var rb = new RadioButton { Content = icon.Length > 0 ? Ui.Label(icon, label) : label, GroupName = group, IsChecked = id == current, Margin = new Thickness(0, 0, 4, 4) };
                 rb.SetResourceReference(StyleProperty, "Chip");
                 string v = id;
                 rb.Checked += (_, _) => set(v);
@@ -410,7 +420,7 @@ namespace DazzlePad.Views
             IgnorePanel.Children.Add(l);
             foreach (var app in _s.ReplayAutoIgnore.ToList())
             {
-                var b = new Button { Content = app + "  ✕", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 6, 6), ToolTip = "Снова записывать отдельно" };
+                var b = new Button { Content = Ui.Label("x", app, 13, 6), Padding = new Thickness(8, 0, 8, 0), MinHeight = 28, Margin = new Thickness(0, 0, 6, 6), ToolTip = "Снова записывать отдельно" };
                 b.SetResourceReference(StyleProperty, "GhostBtn");
                 string a = app;
                 b.Click += (_, _) => { _s.ReplayAutoIgnore.RemoveAll(x => string.Equals(x, a, StringComparison.OrdinalIgnoreCase)); BuildIgnore(); };
@@ -440,25 +450,31 @@ namespace DazzlePad.Views
                 var bg = new SolidColorBrush(ThemeManager.Parse(t.Bg));
                 var panel = new SolidColorBrush(ThemeManager.Parse(t.Panel));
                 var alt = new SolidColorBrush(ThemeManager.Parse(t.PanelAlt));
-                var grad = new LinearGradientBrush(ThemeManager.Parse(t.Accent), ThemeManager.Parse(t.Accent2), 0);
-                var text = new SolidColorBrush(ThemeManager.Parse(t.Text));
+                var acc = new SolidColorBrush(ThemeManager.Parse(t.Accent));
+                var acc2 = new SolidColorBrush(ThemeManager.Parse(t.Accent2));
 
-                // мини-превью: сайдбар, две плитки, кнопка
-                var preview = new Grid { Height = 58, Margin = new Thickness(0, 0, 0, 8) };
-                preview.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
+                // мини-превью: боковая панель, лента и пэды
+                var preview = new Grid { Height = 62, Margin = new Thickness(0, 0, 0, 7) };
+                preview.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
                 preview.ColumnDefinitions.Add(new ColumnDefinition());
                 var side = new Border { Background = panel, CornerRadius = new CornerRadius(6, 0, 0, 6) };
-                var body = new Border { Background = bg, CornerRadius = new CornerRadius(0, 6, 6, 0), Padding = new Thickness(6) };
+                var body = new Border { Background = bg, CornerRadius = new CornerRadius(0, 6, 6, 0), Padding = new Thickness(7) };
                 Grid.SetColumn(body, 1);
-                var tiles = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-                tiles.Children.Add(new Border { Width = 30, Height = 22, CornerRadius = new CornerRadius(4), Background = alt, Margin = new Thickness(0, 0, 4, 0) });
-                tiles.Children.Add(new Border { Width = 30, Height = 22, CornerRadius = new CornerRadius(4), Background = alt, BorderBrush = grad, BorderThickness = new Thickness(1.5) });
-                var btn = new Border { Width = 40, Height = 9, CornerRadius = new CornerRadius(4), Background = grad, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
-                var bodyGrid = new Grid();
-                bodyGrid.Children.Add(tiles);
-                bodyGrid.Children.Add(btn);
-                body.Child = bodyGrid;
-                side.Child = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(3), Background = grad, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 0, 0) };
+                var tape = new StackPanel { Orientation = Orientation.Horizontal, Height = 20, Margin = new Thickness(0, 0, 0, 7) };
+                foreach (var (up, down) in new[] { (3, 2), (8, 4), (5, 8), (9, 6), (4, 3), (7, 9), (10, 5), (3, 7), (6, 4), (9, 3), (5, 6), (8, 8), (4, 2) })
+                {
+                    var bar = new Grid { Width = 4, Margin = new Thickness(0, 0, 2, 0) };
+                    bar.Children.Add(new Border { Background = acc, Height = up, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 10) });
+                    bar.Children.Add(new Border { Background = acc2, Height = down, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 11, 0, 0) });
+                    tape.Children.Add(bar);
+                }
+                var pads = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Height = 21, Margin = new Thickness(0, 0, -4, 0) };
+                for (int i = 0; i < 3; i++)
+                    pads.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = i == 1 ? acc : alt, Margin = new Thickness(0, 0, 4, 0) });
+                var bodyStack = new StackPanel();
+                bodyStack.Children.Add(tape);
+                bodyStack.Children.Add(pads);
+                body.Child = bodyStack;
                 preview.Children.Add(side);
                 preview.Children.Add(body);
 
@@ -469,7 +485,7 @@ namespace DazzlePad.Views
                 {
                     // своя тема: изменить / удалить
                     var row = new DockPanel();
-                    var del = MiniBtn("🗑", "Удалить тему", () =>
+                    var del = MiniBtn(Ui.Ico("trash-2"), "Удалить тему", () =>
                     {
                         if (!Dlg.Confirm(this, "Тему нельзя будет вернуть.", $"Удалить тему «{t.Name}»?", "Удалить", danger: true)) return;
                         bool wasPicked = _s.Theme == t.Id;
@@ -477,7 +493,7 @@ namespace DazzlePad.Views
                         if (wasPicked) { _s.Theme = "neon"; ThemeManager.Apply("neon"); }
                         BuildThemePicker();
                     });
-                    var ed = MiniBtn("✎", "Изменить тему", () => EditTheme(t.Id));
+                    var ed = MiniBtn(Ui.Ico("pencil"), "Изменить тему", () => EditTheme(t.Id));
                     DockPanel.SetDock(del, Dock.Right);
                     DockPanel.SetDock(ed, Dock.Right);
                     row.Children.Add(del);
@@ -492,7 +508,7 @@ namespace DazzlePad.Views
                     Width = 136,
                     Padding = new Thickness(8),
                     Margin = new Thickness(0, 0, 10, 10),
-                    CornerRadius = new CornerRadius(12),
+                    CornerRadius = new CornerRadius(10),
                     BorderThickness = new Thickness(2),
                     Cursor = Cursors.Hand,
                     Tag = t.Id,
@@ -505,26 +521,25 @@ namespace DazzlePad.Views
             }
             // «+ своя тема»
             var plus = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            var big = new TextBlock { Text = "＋", FontSize = 26, HorizontalAlignment = HorizontalAlignment.Center };
-            big.SetResourceReference(TextBlock.ForegroundProperty, "AccentGradient");
+            var big = Ui.Ico("plus", 24).Tint("AccentBrush");
+            big.Margin = new Thickness(0, 0, 0, 6);
             plus.Children.Add(big);
             plus.Children.Add(new TextBlock { Text = "Своя тема", FontWeight = FontWeights.SemiBold, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center });
             var add = new Border
             {
-                Width = 136, MinHeight = 92, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 10),
-                CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2), Cursor = Cursors.Hand, Child = plus,
+                Width = 136, MinHeight = 105, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 10),
+                CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Cursor = Cursors.Hand, Child = plus,
                 ToolTip = "Создать тему на основе текущей",
             };
             add.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
-            add.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
             add.MouseLeftButtonUp += (_, _) => EditTheme(null);
             ThemePanel.Children.Add(add);
             HighlightTheme(_s.Theme);
         }
 
-        Button MiniBtn(string glyph, string tip, Action a)
+        Button MiniBtn(object glyph, string tip, Action a)
         {
-            var b = new Button { Content = glyph, ToolTip = tip, Padding = new Thickness(5, 1, 5, 1), FontSize = 11, Margin = new Thickness(2, 0, 0, 0) };
+            var b = new Button { Content = glyph, ToolTip = tip, Padding = new Thickness(5, 0, 5, 0), MinHeight = 24, Margin = new Thickness(2, -4, 0, -4) };
             b.SetResourceReference(StyleProperty, "GhostBtn");
             b.Click += (_, e) => { e.Handled = true; a(); };
             b.PreviewMouseLeftButtonUp += (_, e) => e.Handled = false;
@@ -552,8 +567,8 @@ namespace DazzlePad.Views
         {
             foreach (var c in _themeCards)
             {
-                if ((string)c.Tag == id) c.SetResourceReference(Border.BorderBrushProperty, "AccentGradient");
-                else c.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+                if ((string)c.Tag == id) c.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+                else c.BorderBrush = Brushes.Transparent;
             }
         }
 
