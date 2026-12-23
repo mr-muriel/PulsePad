@@ -68,8 +68,8 @@ namespace DazzlePad.Views
             string kind = path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) ? "mp3" : "WAV";
             string mb = (size / 1048576.0).ToString("0.0");
             return size > DiscordFreeLimit
-                ? $"📋 {kind} ({mb} МБ) в буфере — Ctrl+V в чат. Больше 10 МБ: без Nitro Discord может не принять, обрежьте кусок"
-                : $"📋 {kind} ({mb} МБ) в буфере — вставьте в чат Discord: Ctrl+V";
+                ? $"{kind} ({mb} МБ) в буфере — Ctrl+V в чат. Больше 10 МБ: без Nitro Discord может не принять, обрежьте кусок"
+                : $"{kind} ({mb} МБ) в буфере — вставьте в чат Discord: Ctrl+V";
         }
 
         static void Clean()

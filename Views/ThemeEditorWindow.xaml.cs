@@ -23,11 +23,11 @@ namespace DazzlePad.Views
         {
             ("Bg", "Фон окна", "самый задний слой"),
             ("Panel", "Панели", "боковая и нижняя панели, окна"),
-            ("PanelAlt", "Плитки и поля", "плитки звуков, кнопки, поля ввода"),
+            ("PanelAlt", "Пэды и поля", "основа пэдов, кнопки, поля ввода"),
             ("Text", "Текст", "основной текст"),
             ("Muted", "Второстепенный текст", "подписи, подсказки"),
-            ("Accent", "Акцент 1", "начало градиента, выделение"),
-            ("Accent2", "Акцент 2", "конец градиента, индикаторы"),
+            ("Accent", "Акцент", "главные кнопки, выделение, ваш голос на ленте"),
+            ("Accent2", "Второй цвет", "звук ПК на ленте, индикаторы"),
         };
 
         /// <param name="editId">id своей темы для редактирования; null — новая на основе текущей.</param>
@@ -38,7 +38,7 @@ namespace DazzlePad.Views
             bool editing = editId != null && ThemeManager.Custom.Any(c => c.Id == editId);
             _t = editing ? ThemeManager.FromExisting(editId!) : ThemeManager.FromExisting(ThemeManager.Current);
             if (!editing) _t.Id = "";
-            TitleText.Text = editing ? "🎨  Редактор темы" : "🎨  Новая тема";
+            TitleText.Text = editing ? "Редактор темы" : "Новая тема";
             NameBox.Text = _t.Name;
 
             int row = 0;

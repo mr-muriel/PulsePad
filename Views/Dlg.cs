@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using DazzlePad.Controls;
 
 namespace DazzlePad.Views
 {
@@ -49,26 +50,18 @@ namespace DazzlePad.Views
                       ?? Application.Current?.MainWindow;
             if (owner != null && !owner.IsLoaded) owner = null;
 
-            // иконка: кружок с символом в цвете смысла
+            // значок в цвете смысла
             (string glyph, string brush) = icon switch
             {
-                MessageBoxImage.Warning => ("!", "WarnBrush"),
-                MessageBoxImage.Error => ("✕", "DangerBrush"),
-                MessageBoxImage.Question => ("?", "AccentBrush"),
-                MessageBoxImage.Information => ("i", "Accent2Brush"),
-                _ => ("♪", "AccentBrush"),
+                MessageBoxImage.Warning => ("triangle-alert", "WarnBrush"),
+                MessageBoxImage.Error => ("triangle-alert", "DangerBrush"),
+                MessageBoxImage.Question => ("circle-question-mark", "AccentBrush"),
+                MessageBoxImage.Information => ("info", "AccentBrush"),
+                _ => ("info", "AccentBrush"),
             };
             if (danger) brush = "DangerBrush";
-            var ring = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(23), BorderThickness = new Thickness(2), VerticalAlignment = VerticalAlignment.Top };
-            ring.SetResourceReference(Border.BorderBrushProperty, brush);
-            var fill = new Border { CornerRadius = new CornerRadius(23), Opacity = 0.14 };
-            fill.SetResourceReference(Border.BackgroundProperty, brush);
-            var g = new TextBlock { Text = glyph, FontSize = 22, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            g.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            var iconGrid = new Grid { Width = 46, Height = 46, VerticalAlignment = VerticalAlignment.Top };
-            iconGrid.Children.Add(fill);
-            iconGrid.Children.Add(ring);
-            iconGrid.Children.Add(g);
+            var ico = Ui.Ico(glyph, 26).Tint(brush);
+            ico.VerticalAlignment = VerticalAlignment.Top;
 
             var head = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
             head.SetResourceReference(FrameworkElement.StyleProperty, "H2");
@@ -79,8 +72,8 @@ namespace DazzlePad.Views
             texts.Children.Add(head);
             texts.Children.Add(body);
             var top = new DockPanel();
-            DockPanel.SetDock(iconGrid, Dock.Left);
-            top.Children.Add(iconGrid);
+            DockPanel.SetDock(ico, Dock.Left);
+            top.Children.Add(ico);
             top.Children.Add(texts);
 
             var result = cancelResult;

@@ -47,6 +47,7 @@ namespace DazzlePad
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            ThemeManager.Apply(null);   // палитра нужна и окнам до загрузки настроек («уже запущен», удаление)
 
             // второй процесс с правами администратора: настройка модуля микрофонов (без окон)
             if (e.Args.Length > 0 && e.Args[0] == "--apo")

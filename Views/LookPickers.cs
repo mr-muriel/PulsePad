@@ -46,7 +46,7 @@ namespace DazzlePad.Views
                 b.Click += (_, _) => { result = em; w!.Close(); };
                 grid.Children.Add(b);
             }
-            var own = Ghost("🖼  Своя картинка…");
+            var own = Ghost(Ui.Label("image", "Своя картинка…"));
             own.Click += (_, _) =>
             {
                 var d = new Microsoft.Win32.OpenFileDialog { Title = "Картинка для значка", Filter = CoverHelper.ImageFilter };
@@ -79,7 +79,7 @@ namespace DazzlePad.Views
                 var c = (Color)ColorConverter.ConvertFromString(hex);
                 var sw = new Border
                 {
-                    Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = new Thickness(0, 0, 6, 6), Cursor = Cursors.Hand,
+                    Width = 34, Height = 34, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 6), Cursor = Cursors.Hand,
                     Background = new SolidColorBrush(c), BorderThickness = new Thickness(hex.Equals(s.Color, StringComparison.OrdinalIgnoreCase) ? 3 : 1),
                     BorderBrush = new SolidColorBrush(Color.FromArgb(120, 128, 128, 128)), ToolTip = hex,
                 };
@@ -100,7 +100,7 @@ namespace DazzlePad.Views
             row.Children.Add(apply);
             row.Children.Add(auto);
 
-            w = Dialog(owner, $"Цвет «{s.Name}»", "Цвет полоски и свечения плитки. «Как у категории» — вернуть общий цвет.", grid, row);
+            w = Dialog(owner, $"Цвет «{s.Name}»", "Цвет пэда. «Как у категории» — вернуть общий цвет.", grid, row);
             w.ShowDialog();
             if (result != null) { s.Color = result; App.Library.Commit(); }
         }
@@ -154,7 +154,7 @@ namespace DazzlePad.Views
         }
 
         // ================================================================ окно
-        static Button Ghost(string text)
+        static Button Ghost(object text)
         {
             var b = new Button { Content = text };
             b.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
@@ -164,8 +164,8 @@ namespace DazzlePad.Views
         static Window Dialog(Window owner, string title, string hint, UIElement body, UIElement bottom)
         {
             var head = new DockPanel { Background = Brushes.Transparent };
-            var close = new Button { Content = "" };
-            close.SetResourceReference(FrameworkElement.StyleProperty, "TitleBtn");
+            var close = new Button { Content = Ui.Ico("x", 17) };
+            close.SetResourceReference(FrameworkElement.StyleProperty, "CloseBtn");
             DockPanel.SetDock(close, Dock.Right);
             head.Children.Add(close);
             var t = new TextBlock { Text = title, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };

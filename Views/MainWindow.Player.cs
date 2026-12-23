@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 
 namespace DazzlePad.Views
@@ -141,18 +142,18 @@ namespace DazzlePad.Views
                 if (!_seeking) PlayerSeek.Value = p;
                 PlayerTime.Text = $"{Fmt(p * s.Duration)} / {Fmt(s.Duration)}";
                 bool paused = Audio.IsPaused(_track);
-                PlayerPlayBtn.Content = paused ? "" : "";
-                PlayerTitle.Text = (paused ? "⏸  " : "♪  ") + s.Name;
+                Ui.SetIcon(PlayerPlayBtn, paused ? "play-fill" : "pause-fill");
+                PlayerTitle.Text = s.Name;
                 return;
             }
 
             // трек больше не играет: доиграл сам — следующий (если включено), остановили — ждём
             bool natural = _lastProg * s.Duration >= s.Duration - 0.75 || _lastProg >= 0.985;
             _lastProg = 0;
-            PlayerPlayBtn.Content = "";
+            Ui.SetIcon(PlayerPlayBtn, "play-fill");
             PlayerSeek.Value = 0;
             PlayerTime.Text = $"0:00 / {Fmt(s.Duration)}";
-            PlayerTitle.Text = "■  " + s.Name;
+            PlayerTitle.Text = s.Name;
             if (natural && (S.PlayerAuto || S.PlayerRepeat == "one")) PlayerNext(auto: true);
         }
 
@@ -161,7 +162,7 @@ namespace DazzlePad.Views
             PlayerShuffleBtn.Tag = S.PlayerShuffle ? "on" : null;
             PlayerShuffleBtn.ToolTip = S.PlayerShuffle ? "Случайный порядок: вкл" : "Случайный порядок: выкл";
             PlayerRepeatBtn.Tag = S.PlayerRepeat == "off" ? null : "on";
-            PlayerRepeatBtn.Content = S.PlayerRepeat == "one" ? "" : "";
+            Ui.SetIcon(PlayerRepeatBtn, S.PlayerRepeat == "one" ? "repeat-1" : "repeat");
             PlayerRepeatBtn.ToolTip = S.PlayerRepeat switch
             {
                 "all" => "Повтор: вся очередь по кругу",
@@ -172,10 +173,10 @@ namespace DazzlePad.Views
             PlayerAutoBtn.ToolTip = S.PlayerAuto ? "Автопереход: когда трек закончится, включится следующий" : "Автопереход выключен: после трека — тишина";
             if (_track == null)
             {
-                PlayerTitle.Text = "Плеер: включите трек (звук длиннее 30 с)";
+                PlayerTitle.Text = "Ничего не играет";
                 PlayerTime.Text = "0:00 / 0:00";
                 PlayerSeek.Value = 0;
-                PlayerPlayBtn.Content = "";
+                Ui.SetIcon(PlayerPlayBtn, "play-fill");
             }
         }
 

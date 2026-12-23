@@ -9,7 +9,7 @@
     <Border Style="{StaticResource DialogRoot}">
         <StackPanel Margin="26,20,26,22">
             <DockPanel Background="Transparent" MouseLeftButtonDown="Drag_MouseDown">
-                <Button DockPanel.Dock="Right" Style="{StaticResource TitleBtn}" Content="&#xE8BB;" IsCancel="True"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource CloseBtn}" Content="{c:Ico x, Size=17}" IsCancel="True"/>
                 <TextBlock Text="Настройки звука" Style="{StaticResource H2}" FontSize="18" VerticalAlignment="Center"/>
             </DockPanel>
 
@@ -23,13 +23,13 @@
             <DockPanel>
                 <Border x:Name="CoverBox" Width="64" Height="64" CornerRadius="10" BorderThickness="1"
                         BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource PanelAltBrush}" Margin="0,0,14,0">
-                    <TextBlock x:Name="CoverEmpty" Text="🖼" FontSize="22" Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <c:Icon x:Name="CoverEmpty" Kind="image" Size="24" Foreground="{DynamicResource MutedBrush}"/>
                 </Border>
                 <StackPanel VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource GhostBtn}" Content="Обложка…" Click="CoverFile_Click" Padding="10,5"/>
-                        <Button Style="{StaticResource GhostBtn}" Content="Из буфера" Click="CoverPaste_Click" Padding="10,5" Margin="6,0,0,0"/>
-                        <Button x:Name="CoverRemoveBtn" Style="{StaticResource GhostBtn}" Content="Убрать" Click="CoverRemove_Click" Padding="10,5" Margin="6,0,0,0"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="Обложка…" Click="CoverFile_Click" Padding="10,0"/>
+                        <Button Style="{StaticResource GhostBtn}" Content="Из буфера" Click="CoverPaste_Click" Padding="10,0" Margin="6,0,0,0"/>
+                        <Button x:Name="CoverRemoveBtn" Style="{StaticResource GhostBtn}" Content="Убрать" Click="CoverRemove_Click" Padding="10,0" Margin="6,0,0,0"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <CheckBox x:Name="OwnColorBox" Content="Свой цвет" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -56,7 +56,7 @@
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
                 <Button Style="{StaticResource GhostBtn}" Content="Отмена" Click="Cancel_Click"/>
-                <Button Style="{StaticResource PrimaryBtn}" Content="Сохранить" IsDefault="True" Click="Save_Click" Margin="10,0,0,0" Padding="22,9"/>
+                <Button Style="{StaticResource PrimaryBtn}" Content="Сохранить" IsDefault="True" Click="Save_Click" Margin="10,0,0,0" Padding="22,0"/>
             </StackPanel>
         </StackPanel>
     </Border>

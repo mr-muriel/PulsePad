@@ -28,7 +28,7 @@ namespace DazzlePad.Core
         }
 
         public const string InsertKey = "ins";
-        public const string InsertTitle = "🧩  Вставки";
+        public const string InsertTitle = "Вставки";
 
         public int SampleRate { get; }
         /// <summary>true — дорожки моно (откат по источникам), false — одна стереодорожка.</summary>

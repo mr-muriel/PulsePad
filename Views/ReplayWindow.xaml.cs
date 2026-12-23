@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DazzlePad.Audio;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 
 namespace DazzlePad.Views
@@ -63,9 +64,9 @@ namespace DazzlePad.Views
             Sources.Children.Clear();
             _appDots.Clear();
 
-            Sources.Children.Add(Chip("mic", "🎙  Мой микрофон", S.ReplayMic, true,
+            Sources.Children.Add(Chip("mic", Ui.Label("mic", "Мой микрофон"), S.ReplayMic, true,
                 App.Audio.MicActive ? "Ваш голос" : "Микрофон не подключён — будет тишина"));
-            Sources.Children.Add(Chip("system", "🔊  Весь звук ПК", S.ReplaySystem, true,
+            Sources.Children.Add(Chip("system", Ui.Label("volume-2", "Весь звук ПК"), S.ReplaySystem, true,
                 "Всё, что играет в наушниках: друзья в Discord, игра, видео, звуки PulsePad"));
 
             // свои приложения + найденные сами (те, что играли звук за время буфера)
@@ -77,7 +78,7 @@ namespace DazzlePad.Views
                 _appDots[app] = dot;
                 var content = new StackPanel { Orientation = Orientation.Horizontal };
                 content.Children.Add(dot);
-                content.Children.Add(new TextBlock { Text = (st.Auto ? "✨ " : "") + app, VerticalAlignment = VerticalAlignment.Center });
+                content.Children.Add(new TextBlock { Text = app, VerticalAlignment = VerticalAlignment.Center });
 
                 string tip = S.ReplaySystem
                     ? "Уже входит во «Весь звук ПК». Снимите ту галочку, чтобы выбрать отдельные приложения (дорожка сохранится в любом случае — её можно включить потом в редакторе)."
@@ -91,7 +92,7 @@ namespace DazzlePad.Views
                 Sources.Children.Add(chip);
             }
 
-            var add = new Button { Content = "＋  Приложение", Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(12, 7, 12, 7), ToolTip = "Писать в откат звук отдельной программы (Discord, игра…)" };
+            var add = new Button { Content = Ui.Label("plus", "Приложение"), Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(12, 0, 12, 0), ToolTip = "Писать в откат звук отдельной программы (Discord, игра…)" };
             add.SetResourceReference(StyleProperty, "GhostBtn");
             add.Click += (_, _) => AddApps();
             Sources.Children.Add(add);
@@ -162,7 +163,7 @@ namespace DazzlePad.Views
             var m = new ContextMenu();
             if (auto)
             {
-                var pin = new MenuItem { Header = $"📌   Всегда писать «{app}»" };
+                var pin = new MenuItem { Header = Ui.Label("pin", $"Всегда писать «{app}»") };
                 pin.Click += (_, _) =>
                 {
                     if (!S.ReplayApps.Contains(app, StringComparer.OrdinalIgnoreCase)) S.ReplayApps.Add(app);
@@ -170,7 +171,7 @@ namespace DazzlePad.Views
                     BuildSources();
                     Task.Run(() => { try { Rec.SyncApps(); } catch { } });
                 };
-                var ign = new MenuItem { Header = $"🚫   Не записывать «{app}» отдельно" };
+                var ign = new MenuItem { Header = Ui.Label("ban", $"Не записывать «{app}» отдельно") };
                 ign.Click += (_, _) =>
                 {
                     if (!S.ReplayAutoIgnore.Contains(app, StringComparer.OrdinalIgnoreCase)) S.ReplayAutoIgnore.Add(app);
@@ -186,7 +187,7 @@ namespace DazzlePad.Views
                 m.IsOpen = true;
                 return;
             }
-            var mi = new MenuItem { Header = $"🗑   Убрать «{app}» из списка" };
+            var mi = new MenuItem { Header = Ui.Label("trash-2", $"Убрать «{app}» из списка") };
             mi.Click += (_, _) =>
             {
                 S.ReplayApps.RemoveAll(a => string.Equals(a, app, StringComparison.OrdinalIgnoreCase));
@@ -211,7 +212,7 @@ namespace DazzlePad.Views
             Wave.EmptyText = pick.Any ? "Буфер пока пуст — скажите что-нибудь или включите звук" : "Отметьте хотя бы одну галочку выше";
             Wave.SetAudio(_audio, Sr);
             ApplyPreset(_preset, check: true);
-            SubText.Text = $"В буфере {MainWindow.Fmt(Wave.Duration)} из {MainWindow.Fmt(Rec.CapacitySec)} · {MainWindow.DescribePick(pick)}";
+            SubText.Text = $"В буфере {MainWindow.Fmt(Wave.Duration)} из {MainWindow.Fmt(Rec.CapacitySec)}, {MainWindow.DescribePick(pick)}";
         }
 
         void ApplyPreset(int sec, bool check)
@@ -239,7 +240,7 @@ namespace DazzlePad.Views
         void UpdateSelText()
         {
             SelText.Text = Wave.Duration <= 0 ? "" :
-                $"Выбрано {Wave.SelEnd - Wave.SelStart:0.0} с  ·  с {Rel(Wave.SelStart)} по {Rel(Wave.SelEnd)}";
+                $"Выбрано {Wave.SelEnd - Wave.SelStart:0.0} с: от {Rel(Wave.SelStart)} до {Rel(Wave.SelEnd)}";
         }
 
         string Rel(double t)
@@ -286,12 +287,12 @@ namespace DazzlePad.Views
             if (progress.TryGetValue(AudioEngine.PreviewKey, out double p))
             {
                 Wave.Playhead = Wave.SelStart + p * (Wave.SelEnd - Wave.SelStart);
-                PreviewBtn.Content = "■  Стоп";
+                Ui.SetLabel(PreviewBtn, "stop-fill", "Стоп");
             }
             else
             {
                 Wave.Playhead = double.NaN;
-                PreviewBtn.Content = "▶  Прослушать";
+                Ui.SetLabel(PreviewBtn, "play-fill", "Прослушать");
             }
             Wave.InvalidateVisual();
 

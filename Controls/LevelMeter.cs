@@ -10,19 +10,17 @@ namespace DazzlePad.Controls
         double _value, _peak;
         int _peakHold;
 
-        Brush _bg = Brushes.Gray, _fill = Brushes.Cyan, _peakBrush = Brushes.White;
+        Brush _bg = Brushes.Gray, _fill = Brushes.Cyan, _peakBrush = Brushes.White, _hot = Brushes.Red;
+
+        string _key = "Accent2Color";
+        /// <summary>Ключ цвета палитры для заливки.</summary>
+        public string ColorKey { get => _key; set { _key = value; RefreshTheme(); } }
 
         void RefreshTheme()
         {
             _bg = ThemeManager.B("TrackColor");
-            var g = new LinearGradientBrush(new GradientStopCollection
-            {
-                new GradientStop(ThemeManager.C("Accent2Color"), 0),
-                new GradientStop(ThemeManager.C("AccentColor"), 0.75),
-                new GradientStop(ThemeManager.C("DangerColor"), 1),
-            }, new Point(0, 0.5), new Point(1, 0.5));
-            g.Freeze();
-            _fill = g;
+            _fill = ThemeManager.B(ColorKey);
+            _hot = ThemeManager.B("DangerColor");
             _peakBrush = ThemeManager.B("TextColor");
             InvalidateVisual();
         }
@@ -34,7 +32,7 @@ namespace DazzlePad.Controls
             RefreshTheme();
             Loaded += (_, _) => { ThemeManager.Changed -= OnThemeChanged; ThemeManager.Changed += OnThemeChanged; RefreshTheme(); };
             Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
-            Height = 6;
+            Height = 5;
             SnapsToDevicePixels = true;
         }
 
@@ -61,7 +59,7 @@ namespace DazzlePad.Controls
                 dc.Pop();
             }
             if (_peak > 0.02)
-                dc.DrawRectangle(_peakBrush, null, new Rect(Math.Min(w - 2, w * _peak), 0, 2, h));
+                dc.DrawRectangle(_peak > 0.96 ? _hot : _peakBrush, null, new Rect(Math.Min(w - 2, w * _peak), 0, 2, h));
         }
     }
 }

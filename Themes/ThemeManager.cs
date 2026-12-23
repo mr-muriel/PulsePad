@@ -8,35 +8,35 @@ using DazzlePad.Core;
 
 namespace DazzlePad
 {
-    public sealed record ThemeInfo(string Id, string Name, string Bg, string Panel, string PanelAlt, string Accent, string Accent2, string Text, bool IsCustom = false);
+    public sealed record ThemeInfo(string Id, string Name, string Bg, string Panel, string PanelAlt, string Text, string Muted, string Accent, string Accent2, bool IsCustom = false);
 
-    /// <summary>Темы оформления: встроенные (Themes/Palettes) и свои (data\themes). Меняются на лету.</summary>
+    /// <summary>Темы оформления: встроенные (таблица BuiltIn) и свои (data\themes); полную палитру из них строит PaletteBuilder. Меняются на лету.</summary>
     public static class ThemeManager
     {
         public static readonly ThemeInfo[] BuiltIn =
         {
-            new("neon", "Неон", "#0A0C11", "#11141C", "#171B26", "#8B5CF6", "#22D3EE", "#E8EAF2"),
-            new("cyber", "Киберпанк", "#0B0A12", "#13111D", "#1B1828", "#FF2A6D", "#FCEE0A", "#F3EFFF"),
-            new("aurora", "Аврора", "#07110F", "#0C1A17", "#112320", "#10B981", "#22D3EE", "#E6F4F1"),
-            new("sunset", "Закат", "#120A0C", "#1A1013", "#23161A", "#FF7A45", "#FF3D7F", "#F8ECEA"),
-            new("crimson", "Багровая", "#0A0808", "#141010", "#1C1616", "#E11D48", "#FB923C", "#F5EAEA"),
-            new("ocean", "Океан", "#070B14", "#0D1322", "#131B2E", "#3B82F6", "#06B6D4", "#E6ECF8"),
-            new("graphite", "Графит", "#0C0C0D", "#151517", "#1C1C1F", "#F4F4F5", "#A1A1AA", "#EDEDEF"),
-            new("light", "Светлая", "#F3F4F8", "#FFFFFF", "#F7F8FB", "#7C3AED", "#0EA5E9", "#1A1D29"),
-            new("sakura", "Сакура", "#120B10", "#1B1118", "#24161F", "#F472B6", "#C084FC", "#F8EAF1"),
-            new("mint", "Мята", "#08100E", "#0E1916", "#13211D", "#2DD4BF", "#A3E635", "#E6F5EF"),
-            new("amber", "Янтарь", "#0F0C07", "#17130C", "#1F1910", "#F59E0B", "#FB7185", "#F7F0E4"),
-            new("midnight", "Полночь", "#07071A", "#0E0E26", "#141432", "#6366F1", "#EC4899", "#E9E8FF"),
-            new("forest", "Лес", "#0A0F08", "#11180E", "#172014", "#84CC16", "#FACC15", "#EEF3E8"),
-            new("vampire", "Вампир", "#14121B", "#1C1A26", "#242132", "#BD93F9", "#50FA7B", "#F2F0FA"),
-            new("ice", "Лёд", "#EEF4F8", "#FFFFFF", "#F5F9FC", "#0284C7", "#14B8A6", "#14212B"),
+            new("neon", "Пульс", "#1D2127", "#252A31", "#2F353E", "#EDF0F3", "#99A3AF", "#8AB4FF", "#6FD6C0"),
+            new("cyber", "Киберпанк", "#1B1720", "#241F2B", "#2F2938", "#F1ECF7", "#A79DB4", "#FF5C8A", "#F5DE4B"),
+            new("aurora", "Аврора", "#16211F", "#1D2B28", "#273834", "#E9F2F0", "#95A9A3", "#4FD1A1", "#7CC7F2"),
+            new("sunset", "Закат", "#241A1B", "#2E2223", "#3B2D2E", "#F7ECE9", "#B5A09C", "#FF9466", "#F2C14E"),
+            new("crimson", "Багровая", "#211819", "#2B1F21", "#38292B", "#F6EBEB", "#B39EA0", "#F0566E", "#F0A868"),
+            new("ocean", "Океан", "#14202E", "#1B2A3B", "#25374B", "#E8EFF7", "#92A5BA", "#4FB0FF", "#58D5C9"),
+            new("graphite", "Графит", "#1E1E20", "#28282B", "#343438", "#EFEFF0", "#A0A0A6", "#EDEDEF", "#B4B4BC"),
+            new("light", "Светлая", "#DDE2EA", "#FFFFFF", "#EEF1F6", "#1B2230", "#5A6677", "#2F62D9", "#0B7F70"),
+            new("sakura", "Сакура", "#231A21", "#2E222B", "#3B2D38", "#F8ECF3", "#B59FAE", "#F58BB8", "#B9A2F5"),
+            new("mint", "Мята", "#1A2422", "#222F2C", "#2D3D39", "#EAF4F1", "#98ABA5", "#8EE3C8", "#D3E27A"),
+            new("amber", "Янтарь", "#211C14", "#2B251B", "#393125", "#F6EFE2", "#B0A48F", "#F5B841", "#F08A6B"),
+            new("midnight", "Полночь", "#171833", "#1F2142", "#2A2C54", "#EAEAFB", "#9C9DC4", "#9A92FF", "#F28AC0"),
+            new("forest", "Лес", "#1A2018", "#232B20", "#2F392B", "#EEF2EA", "#9FAB98", "#A6CF5A", "#E6C452"),
+            new("vampire", "Вампир", "#1F1C29", "#292536", "#353045", "#F1EFF8", "#A69FB9", "#C0A2FF", "#7FE0A0"),
+            new("ice", "Лёд", "#D3E0E9", "#FFFFFF", "#EAF1F6", "#15232E", "#506473", "#0B72B5", "#0A7D70"),
         };
 
         static List<CustomTheme> _custom = new();
         public static IReadOnlyList<CustomTheme> Custom => _custom;
 
         public static IEnumerable<ThemeInfo> All =>
-            BuiltIn.Concat(_custom.Select(c => new ThemeInfo(c.Id, c.Name, c.Bg, c.Panel, c.PanelAlt, c.Accent, c.Accent2, c.Text, true)));
+            BuiltIn.Concat(_custom.Select(c => new ThemeInfo(c.Id, c.Name, c.Bg, c.Panel, c.PanelAlt, c.Text, c.Muted, c.Accent, c.Accent2, true)));
 
         public static string Current { get; private set; } = "neon";
 
@@ -54,7 +54,7 @@ namespace DazzlePad
                 return;
             }
             var info = BuiltIn.FirstOrDefault(t => t.Id == id) ?? BuiltIn[0];
-            SetPalette(new ResourceDictionary { Source = new Uri($"pack://application:,,,/Themes/Palettes/{info.Id}.xaml", UriKind.Absolute) });
+            SetPalette(Build(Plain(info)));
             Current = info.Id;
         }
 
@@ -82,15 +82,15 @@ namespace DazzlePad
             var c = _custom.FirstOrDefault(x => x.Id == id);
             if (c != null) return c.Clone();
             var b = BuiltIn.FirstOrDefault(t => t.Id == id) ?? BuiltIn[0];
-            string muted = Application.Current?.TryFindResource("MutedColor") is Color mc && Current == b.Id
-                ? $"#{mc.R:X2}{mc.G:X2}{mc.B:X2}"
-                : PaletteBuilder.Mix(b.Text, b.Bg, 0.45);
-            return new CustomTheme
-            {
-                Name = b.Name + " (моя)",
-                Bg = b.Bg, Panel = b.Panel, PanelAlt = b.PanelAlt, Text = b.Text, Muted = muted, Accent = b.Accent, Accent2 = b.Accent2,
-            };
+            var t = Plain(b);
+            t.Name = b.Name + " (моя)";
+            return t;
         }
+
+        static CustomTheme Plain(ThemeInfo b) => new()
+        {
+            Name = b.Name, Bg = b.Bg, Panel = b.Panel, PanelAlt = b.PanelAlt, Text = b.Text, Muted = b.Muted, Accent = b.Accent, Accent2 = b.Accent2,
+        };
 
         static ResourceDictionary Build(CustomTheme t) => (ResourceDictionary)XamlReader.Parse(PaletteBuilder.BuildXaml(t));
 

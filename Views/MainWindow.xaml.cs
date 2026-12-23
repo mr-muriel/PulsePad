@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DazzlePad.Audio;
+using DazzlePad.Controls;
 using DazzlePad.Core;
 using DazzlePad.Input;
 
@@ -44,8 +45,8 @@ namespace DazzlePad.Views
             ("ptoggle", "Плеер: пауза / продолжить"),
             ("pnext", "Плеер: следующий трек"),
             ("pprev", "Плеер: предыдущий трек"),
-            ("share", "Последний откат — в чат (mp3 в буфер)"),
-            ("overlay", "Оверлей поверх игры (как Alt+Z в NVIDIA)"),
+            ("share", "Последний откат в чат (mp3)"),
+            ("overlay", "Оверлей поверх игры"),
             ("gallery", "Галерея откатов"),
         };
 
@@ -98,7 +99,6 @@ namespace DazzlePad.Views
             MuteCheck.IsChecked = S.MuteMicWhilePlaying;
             MicOvCheck.IsChecked = MicOverride.Active;
             MicOvCheck.Visibility = Audio.InjectMode ? Visibility.Collapsed : Visibility.Visible;
-            StdGroup.IsExpanded = S.SideStdExpanded;
             UserGroup.IsExpanded = S.SideUserExpanded;
             OthersVol.Value = S.ToOthersVolume;
             MonVol.Value = S.MonitorVolume;
@@ -124,6 +124,7 @@ namespace DazzlePad.Views
 
             CreateTray();
             Catalog.Init(this);
+            Tape.Capture += sec => QuickReplay(false, sec);
             Rebuild();
             RebindHotkeys();
             RefreshBanner();
@@ -139,7 +140,8 @@ namespace DazzlePad.Views
         void UpdateMaxState()
         {
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
-            MaxBtn.Content = WindowState == WindowState.Maximized ? "" : "";
+            Ui.SetIcon(MaxBtn, WindowState == WindowState.Maximized ? "copy" : "square");
+            MaxBtn.ToolTip = WindowState == WindowState.Maximized ? "Восстановить размер" : "Развернуть";
         }
 
         void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -210,9 +212,9 @@ namespace DazzlePad.Views
                 var icon = stream != null ? new System.Drawing.Icon(stream) : System.Drawing.SystemIcons.Application;
                 var menu = new System.Windows.Forms.ContextMenuStrip();
                 menu.Items.Add("Открыть PulsePad", null, (_, _) => ShowFromTray());
-                menu.Items.Add("⟲ Откат голоса", null, (_, _) => OpenReplay());
-                menu.Items.Add("■ Остановить всё", null, (_, _) => Audio.StopAll());
-                menu.Items.Add("🎞 Галерея откатов", null, (_, _) => OpenGallery());
+                menu.Items.Add("Откат голоса", null, (_, _) => OpenReplay());
+                menu.Items.Add("Остановить всё", null, (_, _) => Audio.StopAll());
+                menu.Items.Add("Галерея откатов", null, (_, _) => OpenGallery());
                 menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
                 menu.Items.Add("Выход", null, (_, _) => Quit());
                 _tray = new System.Windows.Forms.NotifyIcon
@@ -252,7 +254,7 @@ namespace DazzlePad.Views
             else if (S.OverlayToasts)
             {
                 // окно не на виду (играем) — плашка в углу экрана, как у NVIDIA
-                Overlay.Toast(text, "", "◆");
+                Overlay.Toast(text, "", "info");
             }
             else
             {
@@ -268,7 +270,7 @@ namespace DazzlePad.Views
             if (App.Keyboard == null || !App.Keyboard.IsRunning)
                 msgs.Add("Глобальные горячие клавиши не работают: не удалось поставить хук клавиатуры.");
             Banner.Visibility = msgs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            BannerText.Text = string.Join("\n", msgs.Select(m => "⚠  " + m));
+            BannerText.Text = string.Join("\n", msgs);
             ReplayHkText.Text = BuildReplayHint();
         }
 
@@ -277,9 +279,9 @@ namespace DazzlePad.Views
             var parts = new List<string>();
             string d = Hotkey.Pretty(S.HkReplayDialog);
             string q = Hotkey.Pretty(S.HkReplayQuickPlay);
-            if (d.Length > 0) parts.Add($"{d} — окно");
-            if (q.Length > 0) parts.Add($"{q} — {S.QuickReplaySec} с сразу в эфир");
-            return string.Join("\n", parts);
+            if (d.Length > 0) parts.Add($"{d}: окно отката");
+            if (q.Length > 0) parts.Add($"{q}: последние {S.QuickReplaySec} с сразу в эфир");
+            return string.Join("     ", parts);
         }
 
         // ================================================================ список
@@ -289,8 +291,8 @@ namespace DazzlePad.Views
             _rebuildingCats = true;
             var std = new List<CategoryItem>
             {
-                new() { Key = CategoryItem.All, Title = "Все звуки", Icon = "♫", Count = Lib.Sounds.Count, IconBrush = (Brush)FindResource("AccentBrush") },
-                new() { Key = Library.ReplayCategory, Title = Library.ReplayCategory, Icon = "⟲", Count = Lib.Sounds.Count(s => s.IsReplay), IconBrush = (Brush)FindResource("Accent2Brush") },
+                new() { Key = CategoryItem.All, Title = "Все звуки", IconKind = "music", Count = Lib.Sounds.Count, IconBrush = (Brush)FindResource("AccentBrush") },
+                new() { Key = Library.ReplayCategory, Title = Library.ReplayCategory, IconKind = "history", Count = Lib.Sounds.Count(s => s.IsReplay), IconBrush = (Brush)FindResource("Accent2Brush") },
             };
             var mine = Lib.Categories.Where(c => c != Library.ReplayCategory)
                 .Select(c =>
@@ -300,7 +302,8 @@ namespace DazzlePad.Views
                     return new CategoryItem
                     {
                         Key = c, Title = c, Count = Lib.Sounds.Count(s => s.Category == c),
-                        Icon = icon.Length == 0 || img.Length > 0 ? "●" : icon,
+                        Icon = img.Length > 0 ? "" : icon,
+                        IconKind = icon.Length == 0 ? "dot-fill" : "",
                         IconBrush = icon.Length == 0 || img.Length > 0 ? Palette.Brush(c) : (Brush)FindResource("TextBrush"),
                         IconImage = img.Length > 0 ? CoverHelper.Load(img, 48) : null,
                     };
@@ -313,7 +316,7 @@ namespace DazzlePad.Views
             UserList.ItemsSource = mine;
             StdList.SelectedItem = std.FirstOrDefault(i => i.Key == _category);
             UserList.SelectedItem = mine.FirstOrDefault(i => i.Key == _category);
-            UserHeader.Text = mine.Count > 0 ? $"МОИ КАТЕГОРИИ · {mine.Count}" : "МОИ КАТЕГОРИИ";
+            UserHeader.Text = "Мои категории";
             UserEmpty.Visibility = mine.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (mine.Any(m => m.Key == _category)) UserGroup.IsExpanded = true;
             _rebuildingCats = false;
@@ -323,6 +326,7 @@ namespace DazzlePad.Views
             else CatalogBtn.ClearValue(BackgroundProperty);
             Catalog.Visibility = catalog ? Visibility.Visible : Visibility.Collapsed;
             Scroll.Visibility = catalog ? Visibility.Collapsed : Visibility.Visible;
+            ViewSwitch.Visibility = catalog ? Visibility.Collapsed : Visibility.Visible;
             SearchBox.Visibility = catalog ? Visibility.Hidden : Visibility.Visible;
             if (catalog)
             {
@@ -330,7 +334,7 @@ namespace DazzlePad.Views
                 _tileById.Clear();
                 EmptyState.Visibility = Visibility.Collapsed;
                 TitleText.Text = "Каталог звуков";
-                CountText.Text = "MyInstants · музыка · по ссылке";
+                CountText.Text = "MyInstants, музыка и любые ссылки";
                 return;
             }
 
@@ -365,9 +369,9 @@ namespace DazzlePad.Views
             else if (_category == Library.ReplayCategory)
             {
                 EmptyTitle.Text = "Откатов пока нет";
-                EmptyHint.Text = $"Нажмите «Откат голоса» или {Hotkey.Pretty(S.HkReplayQuickPlay)} — последние секунды вашего голоса сохранятся сюда.";
+                EmptyHint.Text = $"Щёлкните по ленте сверху или нажмите {Hotkey.Pretty(S.HkReplayQuickPlay)}: последние секунды сохранятся сюда.";
             }
-            else { EmptyTitle.Text = "Здесь пока пусто"; EmptyHint.Text = "Перетащите аудиофайлы или целую папку в окно — или нажмите «Добавить звуки»."; }
+            else { EmptyTitle.Text = "Здесь пока пусто"; EmptyHint.Text = "Перетащите аудиофайлы или папку в окно либо нажмите «Добавить звуки»."; }
         }
 
         static string Plural(int n)
@@ -396,7 +400,6 @@ namespace DazzlePad.Views
         void Group_Toggled(object sender, RoutedEventArgs e)
         {
             if (!_initDone) return;
-            S.SideStdExpanded = StdGroup.IsExpanded;
             S.SideUserExpanded = UserGroup.IsExpanded;
             S.Save();
         }
@@ -470,34 +473,34 @@ namespace DazzlePad.Views
             var m = new ContextMenu();
 
             bool playing = Audio.IsPlaying(s.Id);
-            m.Items.Add(Item(playing ? "■   Остановить" : "▶   Воспроизвести", () => { if (playing) Audio.StopKey(s.Id); else PlaySound(s); }));
-            m.Items.Add(Item("🎧   Прослушать только себе", () => PlaySound(s, monitorOnly: true)));
+            m.Items.Add(Item(playing ? Ui.Label("stop-fill", "Остановить") : Ui.Label("play-fill", "Воспроизвести"), () => { if (playing) Audio.StopKey(s.Id); else PlaySound(s); }));
+            m.Items.Add(Item(Ui.Label("headphones", "Прослушать только себе"), () => PlaySound(s, monitorOnly: true)));
             m.Items.Add(new Separator());
-            m.Items.Add(Item(s.Hotkey.Length > 0 ? $"⌨   Горячая клавиша: {Hotkey.Pretty(s.Hotkey)}…" : "⌨   Назначить горячую клавишу…", () => AssignHotkey(s)));
+            m.Items.Add(Item(s.Hotkey.Length > 0 ? Ui.Label("keyboard", $"Горячая клавиша: {Hotkey.Pretty(s.Hotkey)}…") : Ui.Label("keyboard", "Назначить горячую клавишу…"), () => AssignHotkey(s)));
             if (s.Hotkey.Length > 0)
-                m.Items.Add(Item("⌫   Убрать горячую клавишу", () => { s.Hotkey = ""; Lib.Commit(); Notify($"Горячая клавиша снята с «{s.Name}»"); }));
-            m.Items.Add(Item("✎   Изменить…", () => EditSound(s)));
-            m.Items.Add(Item(s.Stems.Count > 0 ? "🎛   Редактор (монтаж, источники)…" : "🎛   Редактор (обрезать, вырезать, склеить)…", () => AudioEditor.Show(this, s)));
-            m.Items.Add(Item("🔗   Склеить с другим звуком…", () => AudioEditor.Show(this, s, appendOnOpen: true)));
-            m.Items.Add(Item("📤   В чат (mp3 в буфер обмена)", () => ShareSound(s)));
-            var look = new MenuItem { Header = "🎨   Оформление" };
-            look.Items.Add(Item("🎨   Цвет…", () => LookPickers.PickColor(this, s)));
+                m.Items.Add(Item(Ui.Label("delete", "Убрать горячую клавишу"), () => { s.Hotkey = ""; Lib.Commit(); Notify($"Горячая клавиша снята с «{s.Name}»"); }));
+            m.Items.Add(Item(Ui.Label("pencil", "Изменить…"), () => EditSound(s)));
+            m.Items.Add(Item(s.Stems.Count > 0 ? Ui.Label("sliders-horizontal", "Редактор (монтаж, источники)…") : Ui.Label("sliders-horizontal", "Редактор (обрезать, вырезать, склеить)…"), () => AudioEditor.Show(this, s)));
+            m.Items.Add(Item(Ui.Label("link", "Склеить с другим звуком…"), () => AudioEditor.Show(this, s, appendOnOpen: true)));
+            m.Items.Add(Item(Ui.Label("send", "В чат (mp3 в буфер обмена)"), () => ShareSound(s)));
+            var look = new MenuItem { Header = Ui.Label("palette", "Оформление") };
+            look.Items.Add(Item(Ui.Label("palette", "Цвет…"), () => LookPickers.PickColor(this, s)));
             look.Items.Add(new Separator());
-            look.Items.Add(Item("🖼   Обложка из файла…", () => LookPickers.PickCoverFile(this, s)));
-            look.Items.Add(Item("📋   Обложка из буфера обмена", () => LookPickers.CoverFromClipboard(this, s)));
-            if (s.Cover.Length > 0) look.Items.Add(Item("✕   Убрать обложку", () => LookPickers.RemoveCover(s)));
+            look.Items.Add(Item(Ui.Label("image", "Обложка из файла…"), () => LookPickers.PickCoverFile(this, s)));
+            look.Items.Add(Item(Ui.Label("clipboard", "Обложка из буфера обмена"), () => LookPickers.CoverFromClipboard(this, s)));
+            if (s.Cover.Length > 0) look.Items.Add(Item(Ui.Label("x", "Убрать обложку"), () => LookPickers.RemoveCover(s)));
             m.Items.Add(look);
-            m.Items.Add(Item(s.Favorite ? "☆   Убрать из избранного" : "★   В избранное (наверх)", () =>
+            m.Items.Add(Item(s.Favorite ? Ui.Label("star", "Убрать из избранного") : Ui.Label("star-fill", "В избранное (наверх)"), () =>
             {
                 s.Favorite = !s.Favorite;
                 Lib.Commit();
-                Notify(s.Favorite ? $"★ «{s.Name}» в избранном — теперь он сверху" : $"«{s.Name}» больше не в избранном");
+                Notify(s.Favorite ? $"«{s.Name}» в избранном — теперь он сверху" : $"«{s.Name}» больше не в избранном");
             }));
-            var loop = Item("∞   Зациклить", () => { s.Loop = !s.Loop; Lib.Commit(); });
+            var loop = Item(Ui.Label("infinity", "Зациклить"), () => { s.Loop = !s.Loop; Lib.Commit(); });
             loop.IsChecked = s.Loop;
             m.Items.Add(loop);
 
-            var move = new MenuItem { Header = "⇢   Переместить в" };
+            var move = new MenuItem { Header = Ui.Label("corner-down-right", "Переместить в") };
             if (s.Category.Length > 0) move.Items.Add(Item("Без категории", () => { s.Category = ""; Lib.Commit(); }));
             foreach (var c in Lib.Categories.Where(c => c != s.Category))
             {
@@ -505,7 +508,7 @@ namespace DazzlePad.Views
                 move.Items.Add(Item(cat, () => { s.Category = cat; Lib.Commit(); }));
             }
             move.Items.Add(new Separator());
-            move.Items.Add(Item("＋ Новая категория…", () =>
+            move.Items.Add(Item(Ui.Label("plus", "Новая категория…"), () =>
             {
                 var name = InputDialog.Ask(this, "Новая категория", "Название категории", "");
                 if (!string.IsNullOrWhiteSpace(name)) { s.Category = name.Trim(); Lib.Commit(); }
@@ -513,14 +516,14 @@ namespace DazzlePad.Views
             m.Items.Add(move);
 
             m.Items.Add(new Separator());
-            m.Items.Add(Item("📂   Показать в папке", () => ShowInFolder(s.FullPath)));
-            m.Items.Add(Item("🗑   Удалить", () => DeleteSound(s)));
+            m.Items.Add(Item(Ui.Label("folder-open", "Показать в папке"), () => ShowInFolder(s.FullPath)));
+            m.Items.Add(Item(Ui.Label("trash-2", "Удалить"), () => DeleteSound(s)));
             m.PlacementTarget = (UIElement)sender;
             m.IsOpen = true;
             e.Handled = true;
         }
 
-        static MenuItem Item(string header, Action a)
+        static MenuItem Item(object header, Action a)
         {
             var mi = new MenuItem { Header = header };
             mi.Click += (_, _) => a();
@@ -576,7 +579,7 @@ namespace DazzlePad.Views
             Lib.Commit();
             if (combo.Length > 0)
             {
-                Notify($"{Hotkey.Pretty(combo)} → «{s.Name}»");
+                Notify($"{Hotkey.Pretty(combo)} теперь включает «{s.Name}»");
                 try { Task.Run(() => Audio.Load(s.FullPath)); } catch { }
             }
         }
@@ -595,13 +598,12 @@ namespace DazzlePad.Views
             MuteCheck.IsChecked = S.MuteMicWhilePlaying;
             if (S.ViewMode == "list") ViewList.IsChecked = true; else ViewTiles.IsChecked = true;
             ApplyViewMode();
-            StdGroup.IsExpanded = S.SideStdExpanded;
             UserGroup.IsExpanded = S.SideUserExpanded;
             UpdatePlayerButtons();
             if (changed.Contains(nameof(AppSettings.ReplayBufferSec))) App.Audio.Start();
             else System.Threading.Tasks.Task.Run(() => { try { App.Audio.Replay.SyncApps(); } catch { } });
             Rebuild();
-            Notify("☁ Настройки обновлены с другого компьютера");
+            Notify("Настройки обновлены с другого компьютера");
         }
 
         void ApplyViewMode()
@@ -677,8 +679,8 @@ namespace DazzlePad.Views
             if (s == null || s.Id == vm.Id) return;
             if (s.Favorite != vm.Sound.Favorite)
             {
-                string msg = s.Favorite ? "★ Избранные всегда сверху — снимите звёздочку, чтобы переставить ниже"
-                                        : "★ Наверху избранные — отметьте звук звёздочкой, чтобы поставить его туда";
+                string msg = s.Favorite ? "Избранные всегда сверху — снимите звёздочку, чтобы переставить ниже"
+                                        : "Наверху избранные — отметьте звук звёздочкой, чтобы поставить его туда";
                 // после окончания перетаскивания (иначе подсказка перетаскивания сразу спрячет сообщение)
                 Dispatcher.BeginInvoke(new Action(() => Notify(msg)), System.Windows.Threading.DispatcherPriority.Background);
             }
@@ -768,12 +770,12 @@ namespace DazzlePad.Views
                 case CategoryItem.All:
                     if (s.Category.Length == 0) return;
                     s.Category = "";
-                    Notify($"«{s.Name}» → без категории");
+                    Notify($"«{s.Name}» теперь без категории");
                     break;
                 default:
                     if (s.Category == c.Key) return;
                     s.Category = c.Key;
-                    Notify($"«{s.Name}» → {c.Title}");
+                    Notify($"«{s.Name}» теперь в «{c.Title}»");
                     break;
             }
             Lib.Commit();
@@ -796,7 +798,7 @@ namespace DazzlePad.Views
             s.Category = name.Trim();
             Lib.AddCategory(s.Category);
             Lib.Commit();
-            Notify($"«{s.Name}» → {s.Category}");
+            Notify($"«{s.Name}» теперь в «{s.Category}»");
         }
 
         // ================================================================ откат
@@ -840,7 +842,7 @@ namespace DazzlePad.Views
             double len = audio.Length / (double)AudioEngine.SampleRate;
             if (IsVisible && IsActive) Notify($"Сохранено: {snd.Name} ({len:0} с){(play ? " — играет" : "")}");
             else Overlay.Toast(play ? "Откат сохранён и играет" : "Откат сохранён",
-                               $"{Fmt(len)} · {DescribePick(pick)}" + (stems.Count(x => x.Key.StartsWith("app:")) is int n && n > 0 ? $" · дорожек приложений: {n}" : ""));
+                               $"{Fmt(len)}, {DescribePick(pick)}" + (stems.Count(x => x.Key.StartsWith("app:")) is int n && n > 0 ? $", дорожек приложений: {n}" : ""));
         }
 
         public Sound SaveReplay(float[] mono, string name, IReadOnlyList<StemAudio>? stems = null) =>
@@ -916,7 +918,7 @@ namespace DazzlePad.Views
                         S.MicPassthrough = !S.MicPassthrough;
                         PassCheck.IsChecked = S.MicPassthrough;
                         S.Save();
-                        Notify(S.MicPassthrough ? "🎙 Голос в эфире" : "🔇 Голос выключен");
+                        Notify(S.MicPassthrough ? "Голос в эфире" : "Голос выключен");
                         break;
                     default:
                         if (a.StartsWith("sound:"))
@@ -962,6 +964,7 @@ namespace DazzlePad.Views
             }
             else if (Audio.InjectAlive) _staleHinted = false;
             _replay?.Tick(prog);
+            Tape.Push(S.ReplayMic ? mic : 0, sys, Audio.Recording, Audio.Replay.FilledSec, Audio.Replay.CapacitySec);
             if (Catalog.Visibility == Visibility.Visible) Catalog.Tick(prog);
             if (!IsVisible || WindowState == WindowState.Minimized) return;
 
@@ -984,15 +987,15 @@ namespace DazzlePad.Views
             }
 
             var names = prog.Keys.Where(k => !k.StartsWith("__") && k != _track).Select(k => Lib.Get(k)?.Name).Where(n => n != null).ToList();
-            NowPlaying.Text = names.Count == 0 ? "" : "▶  " + string.Join("  ·  ", names);
+            NowPlaying.Text = names.Count == 0 ? "" : "Ещё играет: " + string.Join(", ", names);
+            NowPlaying.Visibility = names.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
             double filled = Audio.Replay.FilledSec, cap = Audio.Replay.CapacitySec;
-            BufferScale.ScaleX = cap > 0 ? filled / cap : 0;
-            BufferText.Text = $"Буфер {Fmt(filled)} / {Fmt(cap)}";
             bool rec = Audio.Recording;
             if (++_slowTick % 15 == 0 || _recInfo.Length == 0) _recInfo = DescribePick(Audio.Replay.DefaultPick());
             if (_slowTick % 15 == 7) { try { Overlay.UpdateIndicator(); } catch { } }
-            RecText.Text = rec ? $"REC · {_recInfo}" : "Откат выключен";
+            RecText.Text = rec ? "Идёт запись" : "Откат выключен";
+            BufferText.Text = rec ? $"{Fmt(filled)} из {Fmt(cap)}, {_recInfo}" : "";
             RecDot.Fill = rec ? (Brush)FindResource("DangerBrush") : (Brush)FindResource("MutedBrush");
         }
 
@@ -1050,7 +1053,7 @@ namespace DazzlePad.Views
                     return;
                 }
                 S.MicOverride = true;
-                Notify("🎙 Кабель теперь микрофон Windows — Discord и игры слышат звуки сразу");
+                Notify("Кабель теперь микрофон Windows — Discord и игры слышат звуки сразу");
             }
             else
             {
@@ -1103,6 +1106,9 @@ namespace DazzlePad.Views
             Notify(added.Count > 0 ? $"Добавлено: {Plural(added.Count)}" : "Не нашлось поддерживаемых аудиофайлов");
         }
 
+        void Capture_Click(object sender, RoutedEventArgs e) =>
+            QuickReplay(false, double.Parse((string)((FrameworkElement)sender).Tag));
+
         void Settings_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new SettingsWindow { Owner = this };
@@ -1133,15 +1139,15 @@ namespace DazzlePad.Views
             var item = (e.OriginalSource as DependencyObject) is { } d ? ItemsControl.ContainerFromElement(lb, d) as ListBoxItem : null;
             if (item?.DataContext is not CategoryItem c || !c.IsUser) return;
             var m = new ContextMenu();
-            m.Items.Add(Item("✎   Переименовать…", () =>
+            m.Items.Add(Item(Ui.Label("pencil", "Переименовать…"), () =>
             {
                 var name = InputDialog.Ask(this, "Переименовать категорию", "Новое название", c.Key);
                 if (string.IsNullOrWhiteSpace(name) || name.Trim() == c.Key) return;
                 if (_category == c.Key) _category = name.Trim();
                 Lib.RenameCategory(c.Key, name);
             }));
-            m.Items.Add(Item("🎨   Значок…", () => LookPickers.PickCategoryIcon(this, c.Key)));
-            m.Items.Add(Item("🗑   Удалить категорию", () =>
+            m.Items.Add(Item(Ui.Label("palette", "Значок…"), () => LookPickers.PickCategoryIcon(this, c.Key)));
+            m.Items.Add(Item(Ui.Label("trash-2", "Удалить категорию"), () =>
             {
                 if (Dlg.Confirm(this, "Сами звуки останутся в библиотеке, просто без категории.", $"Удалить категорию «{c.Key}»?", "Удалить", danger: true))
                     Lib.RemoveCategory(c.Key);

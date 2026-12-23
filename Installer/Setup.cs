@@ -344,16 +344,17 @@ namespace PulsePadSetup
         {
             e.Graphics.Clear(SetupForm.Panel);
             int w = (int)(Width * _v);
-            if (w > 0) using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, Width), Height), SetupForm.Accent, SetupForm.Accent2, 0f))
+            if (w > 0) using (var b = new SolidBrush(SetupForm.Accent))
                 e.Graphics.FillRectangle(b, 0, 0, w, Height);
         }
     }
 
     sealed class SetupForm : Form
     {
-        public static readonly Color Bg = Color.FromArgb(17, 19, 25), Footer = Color.FromArgb(24, 27, 35), Panel = Color.FromArgb(34, 38, 48),
-                                     Line = Color.FromArgb(56, 61, 75), Text0 = Color.FromArgb(236, 239, 245), Muted = Color.FromArgb(146, 152, 168),
-                                     Accent = Color.FromArgb(46, 140, 255), Accent2 = Color.FromArgb(80, 205, 255);
+        // те же цвета, что у темы «Пульс» в самой программе
+        public static readonly Color Bg = Color.FromArgb(29, 33, 39), Footer = Color.FromArgb(37, 42, 49), Panel = Color.FromArgb(47, 53, 62),
+                                     Line = Color.FromArgb(68, 75, 85), Text0 = Color.FromArgb(237, 240, 243), Muted = Color.FromArgb(153, 163, 175),
+                                     Accent = Color.FromArgb(138, 180, 255), OnAccent = Color.FromArgb(18, 22, 28);
 
         [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -383,16 +384,12 @@ namespace PulsePadSetup
 
             // ---- шапка
             var head = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = Bg };
-            var logo1 = new Label { Text = "PULSE", Font = new Font("Segoe UI Black", 20f), ForeColor = Color.White, AutoSize = true, Location = new Point(30, 22) };
-            var logo2 = new Label { Text = "PAD", Font = new Font("Segoe UI Black", 20f), ForeColor = Accent2, AutoSize = true };
-            head.Controls.Add(logo1);
-            head.Controls.Add(logo2);
-            head.Layout += (s, e) => logo2.Location = new Point(logo1.Right - 6, logo1.Top);
-            head.Controls.Add(new Label { Text = "Саундборд с мгновенным повтором голоса  ·  версия " + Installer.Version, ForeColor = Muted, AutoSize = true, Location = new Point(32, 62) });
+            head.Controls.Add(new Label { Text = "PulsePad", Font = new Font("Segoe UI Semibold", 20f), ForeColor = Text0, AutoSize = true, Location = new Point(26, 18) });
+            head.Controls.Add(new Label { Text = "Саундборд с откатом голоса, версия " + Installer.Version, ForeColor = Muted, AutoSize = true, Location = new Point(29, 60) });
 
             // ---- страница настроек
             int x = 30, w = 540, y = 6;
-            _opts.Controls.Add(Caption("ПАПКА ПРОГРАММЫ", x, y)); y += 24;
+            _opts.Controls.Add(Caption("Папка программы", x, y)); y += 24;
             _dir.Text = _o.Dir;
             _dir.SetBounds(x, y + 2, w - 116, 28);
             Style(_dir);
@@ -408,7 +405,7 @@ namespace PulsePadSetup
             _opts.Controls.Add(_browse);
             y += 54;
 
-            _opts.Controls.Add(Caption("БИБЛИОТЕКА ЗВУКОВ", x, y)); y += 24;
+            _opts.Controls.Add(Caption("Библиотека звуков", x, y)); y += 24;
             Style(_mig, "Перенести звуки, откаты и настройки из старой версии");
             _mig.SetBounds(x, y, w - 116, 26);
             _opts.Controls.Add(_mig);
@@ -424,7 +421,7 @@ namespace PulsePadSetup
             ShowMigration();
             y += 58;
 
-            _opts.Controls.Add(Caption("ДОПОЛНИТЕЛЬНО", x, y)); y += 24;
+            _opts.Controls.Add(Caption("Дополнительно", x, y)); y += 24;
             Style(_desk, "Ярлык на рабочем столе"); _desk.Checked = _o.Desktop; _desk.SetBounds(x, y, w, 26); _opts.Controls.Add(_desk); y += 30;
             Style(_auto, "Запускать вместе с Windows"); _auto.Checked = _o.Autostart; _auto.SetBounds(x, y, w, 26); _opts.Controls.Add(_auto); y += 30;
             Style(_launch, "Открыть PulsePad после установки"); _launch.Checked = true; _launch.SetBounds(x, y, w, 26); _opts.Controls.Add(_launch);
@@ -555,7 +552,7 @@ namespace PulsePadSetup
         }
 
         static Label Caption(string text, int x, int y) =>
-            new Label { Text = text, ForeColor = Muted, Font = new Font("Segoe UI Semibold", 8.5f), AutoSize = true, Location = new Point(x, y) };
+            new Label { Text = text, ForeColor = Muted, Font = new Font("Segoe UI Semibold", 9.5f), AutoSize = true, Location = new Point(x, y) };
 
         static void Style(TextBox t)
         {
@@ -579,11 +576,11 @@ namespace PulsePadSetup
             b.Text = text;
             b.FlatStyle = FlatStyle.Flat;
             b.BackColor = primary ? Accent : Panel;
-            b.ForeColor = Color.White;
-            b.FlatAppearance.BorderSize = primary ? 0 : 1;
+            b.ForeColor = primary ? OnAccent : Text0;
+            b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.BorderColor = Line;
-            b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(76, 160, 255) : Color.FromArgb(46, 51, 64);
-            b.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(30, 115, 220) : Color.FromArgb(40, 44, 56);
+            b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(160, 195, 255) : Color.FromArgb(58, 65, 75);
+            b.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(116, 160, 240) : Color.FromArgb(66, 74, 85);
             b.Cursor = Cursors.Hand;
             b.UseVisualStyleBackColor = false;
             if (primary) b.Font = new Font("Segoe UI Semibold", 10.5f);
