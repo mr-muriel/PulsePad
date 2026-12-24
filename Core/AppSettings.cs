@@ -36,6 +36,8 @@ namespace DazzlePad.Core
         public bool ReplayMic { get; set; } = true;                  // мой микрофон
         public bool ReplaySystem { get; set; } = true;               // весь звук ПК
         public List<string> HookApps { get; set; } = new() { "Discord" };   // куда встраиваться в режиме «как Soundpad»
+        public List<string> HookAppsOff { get; set; } = new();       // из HookApps: сейчас не играть (галочка «куда идёт звук» снята)
+        public bool ReplayOwnSounds { get; set; } = true;            // звуки самого PulsePad попадают в «весь звук ПК»
         public List<string> ReplayApps { get; set; } = new();        // отслеживаемые приложения (имя процесса, напр. "Discord")
         public List<string> ReplayAppsOff { get; set; } = new();     // приложения, с которых галочка снята
         public string SystemDevice { get; set; } = "";               // откуда брать «весь звук ПК»; "" = по умолчанию
@@ -50,7 +52,7 @@ namespace DazzlePad.Core
         public string CatalogRegion { get; set; } = "ru";
 
         // ---- оформление
-        public string Theme { get; set; } = "neon";
+        public string Theme { get; set; } = "deck";
 
         // ---- поведение
         public string Retrigger { get; set; } = "restart";  // restart | overlap | toggle
@@ -88,6 +90,8 @@ namespace DazzlePad.Core
         public string IndicatorMode { get; set; } = "game";      // game — только поверх полноэкранных окон, always, off
         public string IndicatorCorner { get; set; } = "tl";
         public string HkOverlay { get; set; } = "Alt+X";
+        public string HkRadial { get; set; } = "Alt+C";  // круговое меню: держать клавишу, выбрать мышью, отпустить
+        public string RadialDeck { get; set; } = "";     // какая категория была открыта в круговом меню
         public string HkGallery { get; set; } = "";      // каждое приложение со звуком — само на свою дорожку отката
         public List<string> ReplayAutoIgnore { get; set; } = new();   // эти не записывать отдельно
         public int HookGameDelaySec { get; set; } = 90;       // через сколько секунд после запуска игры с античитом подключаться       // синхронизировать и настройки (тема, хоткеи, откат, плеер…)
@@ -124,6 +128,7 @@ namespace DazzlePad.Core
             HookApps ??= new() { "Discord" };
             ReplayAppsOff ??= new();
             ReplayAutoIgnore ??= new();
+            HookAppsOff ??= new();
         }
 
         /// <summary>Сохранить и, если включена синхронизация настроек, отправить общие настройки в облачную папку.</summary>

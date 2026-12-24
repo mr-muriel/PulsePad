@@ -196,6 +196,29 @@ namespace DazzlePad.Audio
         {
             _sys ??= new Source { Name = "system", Ring = new RingBuffer(SR * _ringSec) };
             var src = _sys;
+            if (!S.ReplayOwnSounds && AppCaptureSupported)
+            {
+                // «весь звук ПК» без звуков самого PulsePad: включённый мем не попадёт в следующий откат
+                ProcessLoopbackCapture? own = null;
+                try
+                {
+                    own = new ProcessLoopbackCapture(Environment.ProcessId, exclude: true);
+                    var c = own;
+                    src.Format = ProcessLoopbackCapture.Format;
+                    src.Resampler = new LinearResampler(ProcessLoopbackCapture.Format.SampleRate, SR);
+                    own.DataAvailable += (b, n) => src.Feed(b, n);
+                    own.Failed += _ => { if (src.Capture == c) { src.Capture = null; DeviceLost?.Invoke(); } };
+                    own.Start();
+                    src.Capture = own;
+                    SystemName = "Весь звук, кроме PulsePad";
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    try { own?.Dispose(); } catch { }
+                    Warnings.Add("Не удалось исключить звуки PulsePad из записи, пишется весь звук ПК. (" + ex.Message + ")");
+                }
+            }
             try
             {
                 _en ??= new MMDeviceEnumerator();
@@ -227,6 +250,20 @@ namespace DazzlePad.Audio
                 Errors.Add($"Весь звук ПК: {ex.Message}");
                 try { src.Capture?.Dispose(); } catch { }
                 src.Capture = null;
+            }
+        }
+
+        /// <summary>Заново открыть «весь звук ПК» (поменялась галочка «Звуки PulsePad»). Буфер сохраняется. Не из UI-потока.</summary>
+        public void RestartSystem()
+        {
+            lock (_sync)
+            {
+                if (!_started) return;
+                var old = _sys?.Capture;
+                if (_sys != null) _sys.Capture = null;
+                if (old is WasapiLoopbackCapture c) { try { c.StopRecording(); } catch { } }
+                try { old?.Dispose(); } catch { }
+                StartSystem();
             }
         }
 

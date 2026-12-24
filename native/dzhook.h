@@ -148,4 +148,24 @@ private:
     std::vector<uint8_t> out_;
 };
 
+// Таблица маршрутов ("Local\\DazzlePad.Route.v1"): процессы, в которые звук сейчас подмешивать не надо.
+// Отдельная от общей памяти со звуком, поэтому старые и новые версии программы и модуля совместимы между собой.
+constexpr uint32_t ROUTE_MAGIC = 0x54525A44u;   // "DZRT"
+constexpr uint32_t ROUTE_MAX = 1022;
+struct RouteTable {
+    uint32_t magic;
+    uint32_t count;
+    uint32_t pids[ROUTE_MAX];
+};
+static_assert(sizeof(RouteTable) == 4096, "RouteTable must be 4 KB");
+
+inline bool RouteMuted(const RouteTable* t, uint32_t pid)
+{
+    if (!t || load32(&t->magic) != ROUTE_MAGIC) return false;
+    uint32_t n = load32(&t->count);
+    if (n > ROUTE_MAX) return false;
+    for (uint32_t i = 0; i < n; i++) if (load32(&t->pids[i]) == pid) return true;
+    return false;
+}
+
 } // namespace dz

@@ -62,6 +62,7 @@ namespace DazzlePad.Views
             QuickSlider.Value = _s.QuickReplaySec;
             PickMic.IsChecked = _s.ReplayMic;
             PickSys.IsChecked = _s.ReplaySystem;
+            PickOwn.IsChecked = _s.ReplayOwnSounds;
             BuildApps();
             var sysDevs = new List<string> { DefaultSysDev };
             sysDevs.AddRange(Devices.RenderEndpoints().Where(n => !Devices.IsCable(n)));
@@ -164,10 +165,13 @@ namespace DazzlePad.Views
                 var del = new Button { Content = Ui.Ico("x"), ToolTip = "Убрать из списка", Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
                 del.SetResourceReference(FrameworkElement.StyleProperty, "GhostBtn");
                 string a = app;
-                del.Click += (_, _) => { _s.HookApps.RemoveAll(x => x.Equals(a, StringComparison.OrdinalIgnoreCase)); BuildHookList(); };
+                del.Click += (_, _) => { _s.HookApps.RemoveAll(x => x.Equals(a, StringComparison.OrdinalIgnoreCase)); _s.HookAppsOff.RemoveAll(x => x.Equals(a, StringComparison.OrdinalIgnoreCase)); BuildHookList(); };
+                var on = new CheckBox { IsChecked = !_s.HookAppsOff.Contains(app, StringComparer.OrdinalIgnoreCase), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), ToolTip = "Играть звуки в это приложение" };
+                on.Click += (_, _) => { _s.HookAppsOff.RemoveAll(x => x.Equals(a, StringComparison.OrdinalIgnoreCase)); if (on.IsChecked != true) _s.HookAppsOff.Add(a); };
                 var row = new DockPanel { Margin = new Thickness(8, 6, 4, 6) };
                 DockPanel.SetDock(del, Dock.Right);
                 row.Children.Add(del);
+                row.Children.Add(on);
                 row.Children.Add(info);
                 HookList.Children.Add(row);
                 _hookStates[app] = state;
@@ -207,7 +211,8 @@ namespace DazzlePad.Views
             foreach (var (app, tb) in _hookStates)
             {
                 string text; string brush = "MutedBrush";
-                if (!saved || !snap.TryGetValue(app, out var st)) text = "начнёт работать после «Сохранить»";
+                if (_s.HookAppsOff.Contains(app, StringComparer.OrdinalIgnoreCase)) text = "выключено: звуки сюда не идут";
+                else if (!saved || !snap.TryGetValue(app, out var st)) text = "начнёт работать после «Сохранить»";
                 else switch (st.State)
                 {
                     case HookManager.State.Connected: text = "подключено"; brush = "Accent2Brush"; break;
@@ -669,6 +674,7 @@ namespace DazzlePad.Views
             _s.QuickReplaySec = (int)QuickSlider.Value;
             _s.ReplayMic = PickMic.IsChecked == true;
             _s.ReplaySystem = PickSys.IsChecked == true;
+            _s.ReplayOwnSounds = PickOwn.IsChecked == true;
             _s.SystemDevice = SysDevCombo.SelectedItem is string sd && sd != DefaultSysDev ? sd : "";
             _s.ReplayNormalize = NormalizeBox.IsChecked == true;
             _s.SyncSettings = SyncSettingsBox.IsChecked == true;
@@ -684,7 +690,7 @@ namespace DazzlePad.Views
             bool restart = old.MicDevice != _s.MicDevice || old.CableDevice != _s.CableDevice || old.MonitorDevice != _s.MonitorDevice
                         || old.MonitorEnabled != _s.MonitorEnabled || old.LatencyMs != _s.LatencyMs || old.ReplayBufferSec != _s.ReplayBufferSec
                         || old.SystemDevice != _s.SystemDevice || old.CableExclusive != _s.CableExclusive
-                        || old.OutputMode != _s.OutputMode;
+                        || old.OutputMode != _s.OutputMode || old.ReplayOwnSounds != _s.ReplayOwnSounds;
 
             // живые значения из нижней панели главного окна не затираем
             _s.ToOthersVolume = old.ToOthersVolume;
@@ -700,6 +706,7 @@ namespace DazzlePad.Views
             _s.Theme = ThemeManager.Current;
             old.CopyFrom(_s);
             old.Save();
+            App.Audio.Hooks.ApplyRoutes();
             _saved = true;
             if (wantOverride != MicOverride.Active && Owner is MainWindow mw) mw.SetMicOverride(wantOverride);
             else if (restart) App.Audio.Start();

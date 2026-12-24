@@ -62,6 +62,8 @@ namespace DazzlePad.Core
             public Dictionary<string, DateTime> DeletedCategories { get; set; } = new();
             /// <summary>Значки категорий: эмодзи или «img:covers\cat-….png».</summary>
             public Dictionary<string, string> CategoryIcons { get; set; } = new();
+            /// <summary>Свои цвета категорий (#RRGGBB); нет записи — цвет подбирается по названию.</summary>
+            public Dictionary<string, string> CategoryColors { get; set; } = new();
             /// <summary>Когда последний раз меняли порядок звуков или список категорий (UTC).</summary>
             public DateTime OrderStamp { get; set; }
         }
@@ -69,6 +71,7 @@ namespace DazzlePad.Core
         public List<Sound> Sounds { get; private set; } = new();
         public List<string> Categories { get; private set; } = new();
         public Dictionary<string, string> CategoryIcons { get; private set; } = new();
+        public Dictionary<string, string> CategoryColors { get; private set; } = new();
         Dictionary<string, DateTime> _deleted = new();
         Dictionary<string, DateTime> _deletedCats = new();
         DateTime _orderStamp;
@@ -108,6 +111,7 @@ namespace DazzlePad.Core
             Sounds = (st.Sounds ?? new()).Where(s => !string.IsNullOrEmpty(s.Id)).ToList();
             Categories = (st.Categories ?? new()).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
             CategoryIcons = st.CategoryIcons ?? new();
+            CategoryColors = st.CategoryColors ?? new();
             _deleted = st.Deleted ?? new();
             _deletedCats = st.DeletedCategories ?? new();
             _orderStamp = st.OrderStamp;
@@ -115,7 +119,7 @@ namespace DazzlePad.Core
 
         Store ToStore() => new()
         {
-            Categories = Categories, Sounds = Sounds, CategoryIcons = CategoryIcons, Deleted = _deleted, DeletedCategories = _deletedCats, OrderStamp = _orderStamp,
+            Categories = Categories, Sounds = Sounds, CategoryIcons = CategoryIcons, CategoryColors = CategoryColors, Deleted = _deleted, DeletedCategories = _deletedCats, OrderStamp = _orderStamp,
         };
 
         static string Fingerprint(Sound s)
@@ -132,11 +136,13 @@ namespace DazzlePad.Core
             _snap = Sounds.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => Fingerprint(g.First()));
             _snapOrder = Sounds.Select(x => x.Id).ToList();
             _snapCats = Categories.ToList();
-            _snapIcons = IconsKey(CategoryIcons);
+            _snapIcons = LooksKey();
         }
 
         static string IconsKey(Dictionary<string, string> d) =>
             string.Join("\n", d.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value));
+
+        string LooksKey() => IconsKey(CategoryIcons) + "\n--\n" + IconsKey(CategoryColors);
 
         /// <summary>Отмечает время изменений с прошлого сохранения: правки звуков, удаления, порядок, категории.</summary>
         void Stamp()
@@ -152,7 +158,7 @@ namespace DazzlePad.Core
             foreach (var c in _snapCats) if (!Categories.Contains(c)) _deletedCats[c] = now;
             foreach (var c in Categories) _deletedCats.Remove(c);
             if (!Sounds.Select(x => x.Id).SequenceEqual(_snapOrder) || !Categories.SequenceEqual(_snapCats)
-                || IconsKey(CategoryIcons) != _snapIcons) _orderStamp = now;
+                || LooksKey() != _snapIcons) _orderStamp = now;
             // старые «надгробия» больше не нужны
             foreach (var k in _deleted.Where(kv => now - kv.Value > TimeSpan.FromDays(90)).Select(kv => kv.Key).ToList()) _deleted.Remove(k);
             TakeSnapshot();
@@ -217,15 +223,22 @@ namespace DazzlePad.Core
             foreach (var c in cats) delCats.Remove(c);
 
             // значки: из более свежей версии, недостающие — из другой
-            var icons = new Dictionary<string, string>();
-            foreach (var (k, v) in secondary.CategoryIcons ?? new()) if (cats.Contains(k)) icons[k] = v;
-            foreach (var (k, v) in primary.CategoryIcons ?? new()) if (cats.Contains(k)) icons[k] = v;
+            Dictionary<string, string> Looks(Dictionary<string, string>? newer, Dictionary<string, string>? older)
+            {
+                var d = new Dictionary<string, string>();
+                foreach (var (k, v) in older ?? new()) if (cats.Contains(k)) d[k] = v;
+                foreach (var (k, v) in newer ?? new()) if (cats.Contains(k)) d[k] = v;
+                return d;
+            }
+            var icons = Looks(primary.CategoryIcons, secondary.CategoryIcons);
+            var colors = Looks(primary.CategoryColors, secondary.CategoryColors);
 
             return new Store
             {
                 Sounds = result,
                 Categories = cats,
                 CategoryIcons = icons,
+                CategoryColors = colors,
                 Deleted = deleted,
                 DeletedCategories = delCats,
                 OrderStamp = local.OrderStamp > remote.OrderStamp ? local.OrderStamp : remote.OrderStamp,
@@ -553,6 +566,7 @@ namespace DazzlePad.Core
             Categories = Categories.Select(c => c == oldName ? newName : c).ToList();
             foreach (var s in Sounds) if (s.Category == oldName) s.Category = newName;
             if (CategoryIcons.Remove(oldName, out var icon)) CategoryIcons[newName] = icon;
+            if (CategoryColors.Remove(oldName, out var color)) CategoryColors[newName] = color;
             Commit();
         }
 
@@ -562,6 +576,7 @@ namespace DazzlePad.Core
             Categories.Remove(name);
             foreach (var s in Sounds) if (s.Category == name) s.Category = "";
             if (CategoryIcons.Remove(name, out var icon)) DeleteCoverFile(IconImage(icon));
+            CategoryColors.Remove(name);
             Commit();
         }
 
@@ -577,6 +592,39 @@ namespace DazzlePad.Core
             if (CategoryIcons.TryGetValue(category, out var old) && old != icon) DeleteCoverFile(IconImage(old));
             if (icon.Length == 0) CategoryIcons.Remove(category);
             else CategoryIcons[category] = icon;
+            Commit();
+        }
+
+        /// <summary>Значок и цвет одним сохранением. color пустой — вернуть цвет по умолчанию.</summary>
+        public void SetCategoryLook(string category, string icon, string color)
+        {
+            if (color.Length == 0) CategoryColors.Remove(category);
+            else CategoryColors[category] = color;
+            SetCategoryIcon(category, icon);
+        }
+
+        /// <summary>Новый порядок своих категорий (перетаскивание в боковой панели); «Откаты» остаются на месте.</summary>
+        public void SetCategoryOrder(IReadOnlyList<string> order)
+        {
+            var mine = order.Where(c => Categories.Contains(c) && c != ReplayCategory).Distinct().ToList();
+            mine.AddRange(Categories.Where(c => c != ReplayCategory && !mine.Contains(c)));
+            int i = 0;
+            var next = Categories.Select(c => c == ReplayCategory ? c : mine[i++]).ToList();
+            if (next.SequenceEqual(Categories)) return;
+            Categories = next;
+            Commit();
+        }
+
+        /// <summary>Переложить звук в категорию и поставить рядом с другим (neighbor = null — порядок не меняется).</summary>
+        public void Place(Sound s, string category, Sound? neighbor, bool after)
+        {
+            if (!Sounds.Contains(s)) return;
+            s.Category = category;
+            if (neighbor != null && !ReferenceEquals(neighbor, s) && Sounds.Contains(neighbor))
+            {
+                Sounds.Remove(s);
+                Sounds.Insert(Sounds.IndexOf(neighbor) + (after ? 1 : 0), s);
+            }
             Commit();
         }
 

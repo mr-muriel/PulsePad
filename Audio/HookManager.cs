@@ -57,6 +57,7 @@ namespace DazzlePad.Audio
         public void Start()
         {
             if (_timer != null) return;
+            OpenRoutes();
             _timer = new Timer(_ => Tick(), null, 300, 2000);
         }
 
@@ -71,6 +72,57 @@ namespace DazzlePad.Audio
         }
 
         public void Dispose() => Stop();
+
+        // ------------------------------------------------------------------ куда играть: включение приложений на лету
+        const uint RouteMagic = 0x54525A44;   // "DZRT", раскладка — dz::RouteTable в native/dzhook.h
+        const int RouteMax = 1022, RouteSize = 4096;
+        System.IO.MemoryMappedFiles.MemoryMappedFile? _routeMap;
+        System.IO.MemoryMappedFiles.MemoryMappedViewAccessor? _routes;
+        readonly Dictionary<int, string> _hooked = new();   // процессы, где модуль уже стоит (он не выгружается, пока приложение живо)
+
+        void OpenRoutes()
+        {
+            if (_routes != null) return;
+            try
+            {
+                _routeMap = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateOrOpen("Local\\DazzlePad.Route.v1", RouteSize);
+                _routes = _routeMap.CreateViewAccessor(0, RouteSize);
+                _routes.Write(4, 0u);
+                _routes.Write(0, RouteMagic);
+            }
+            catch (Exception ex) { LastError = ex.Message; }
+        }
+
+        bool IsOff(string name) => S.HookAppsOff.Contains(name, StringComparer.OrdinalIgnoreCase);
+        bool IsTarget(string name) => S.HookApps.Contains(name, StringComparer.OrdinalIgnoreCase) && !IsOff(name);
+
+        /// <summary>Применить галочки «куда играть»: в снятые и убранные из списка приложения звук больше не идёт.</summary>
+        public void ApplyRoutes()
+        {
+            lock (_lock)
+            {
+                if (_routes == null) return;
+                var muted = _hooked.Where(p => !IsTarget(p.Value)).Select(p => p.Key).Take(RouteMax).ToList();
+                // сначала список, потом длина: лишний процесс в конце старого списка безвреден
+                for (int i = 0; i < muted.Count; i++) _routes.Write(8 + 4L * i, (uint)muted[i]);
+                _routes.Write(4, (uint)muted.Count);
+            }
+        }
+
+        static bool AlreadyHooked(int pid)
+        {
+            IntPtr mtx = OpenMutexW(SYNCHRONIZE, false, $"Local\\DazzleHook.v1.{pid}");
+            if (mtx == IntPtr.Zero) return false;
+            CloseHandle(mtx);
+            return true;
+        }
+
+        static bool ProcessAlive(int pid)
+        {
+            try { using var p = Process.GetProcessById(pid); return !p.HasExited; }
+            catch (ArgumentException) { return false; }
+            catch { return true; }   // нет прав спросить — значит, живой
+        }
 
         public static string LogPath => Path.Combine(MicFeed.DefaultFolder, "hook.log");
 
@@ -109,7 +161,7 @@ namespace DazzlePad.Audio
                 var alive = new HashSet<int>();
                 foreach (var name in names)
                 {
-                    bool game = IsAntiCheatGame(name);
+                    bool game = IsAntiCheatGame(name), off = IsOff(name);
                     Process[] ps;
                     try { ps = Process.GetProcessesByName(name); } catch { continue; }
                     foreach (var p in ps)
@@ -119,6 +171,13 @@ namespace DazzlePad.Audio
                             int pid = p.Id;
                             alive.Add(pid);
                             DateTime started;
+                            if (off)
+                            {
+                                // галочка снята: заново не подключаемся, а уже подключённый модуль замолчит через таблицу маршрутов
+                                if (AlreadyHooked(pid)) lock (_lock) _hooked[pid] = name;
+                                lock (_lock) _procs[pid] = (name, State.Waiting, "выключено, звуки сюда не идут", DateTime.MinValue);
+                                continue;
+                            }
                             if (game)
                             {
                                 // время запуска сами не спрашиваем (это тоже открытие процесса) — считаем от того, как заметили
@@ -148,6 +207,7 @@ namespace DazzlePad.Audio
                             lock (_lock)
                             {
                                 _procs[pid] = (name, state, detail, started);
+                                if (state == State.Connected) _hooked[pid] = name;
                                 if (state == State.NeedAdmin) _retryAt[pid] = DateTime.UtcNow.AddSeconds(30);
                             }
                         }
@@ -158,6 +218,11 @@ namespace DazzlePad.Audio
                     foreach (var pid in _procs.Keys.Where(k => !alive.Contains(k)).ToList()) _procs.Remove(pid);
                     foreach (var pid in _firstSeen.Keys.Where(k => !alive.Contains(k)).ToList()) _firstSeen.Remove(pid);
                 }
+                List<int> hooked;
+                lock (_lock) hooked = _hooked.Keys.ToList();
+                var dead = hooked.Where(p => !alive.Contains(p) && !ProcessAlive(p)).ToList();
+                lock (_lock) foreach (var p in dead) _hooked.Remove(p);
+                ApplyRoutes();
                 _primed = true;
             }
             catch (Exception ex) { LastError = ex.Message; }
@@ -168,8 +233,7 @@ namespace DazzlePad.Audio
         {
             if (pid == Environment.ProcessId) return (State.Failed, "это сам PulsePad");
             // уже подключены (например, PulsePad перезапускали)
-            IntPtr mtx = OpenMutexW(SYNCHRONIZE, false, $"Local\\DazzleHook.v1.{pid}");
-            if (mtx != IntPtr.Zero) { CloseHandle(mtx); return (State.Connected, "подключено"); }
+            if (AlreadyHooked(pid)) return (State.Connected, "подключено");
 
             string dll;
             try { dll = EnsureDll(); }

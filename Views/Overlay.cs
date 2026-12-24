@@ -43,7 +43,7 @@ namespace DazzlePad.Views
         static readonly IntPtr HWND_TOPMOST = new(-1);
         const uint SWP_NOSIZE = 0x1, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
 
-        static void MakeOverlay(Window w, bool clickThrough, bool noActivate = true)
+        internal static void MakeOverlay(Window w, bool clickThrough, bool noActivate = true)
         {
             w.SourceInitialized += (_, _) =>
             {
@@ -93,6 +93,21 @@ namespace DazzlePad.Views
             int x = corner.EndsWith("l") ? m.Left + margin : m.Right - ww - margin;
             int y = corner.StartsWith("b") ? m.Bottom - wh - margin - 40 : m.Top + margin;
             SetWindowPos(h, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+
+        /// <summary>Поставить окно по центру экрана с игрой; размер окна не меняется.</summary>
+        internal static void CenterOnGame(Window w)
+        {
+            var h = new WindowInteropHelper(w).Handle;
+            var m = MonitorOfForeground();
+            // второй проход — после пересчёта масштаба, если у этого экрана другой DPI
+            for (int i = 0; i < 2; i++)
+            {
+                if (!GetWindowRect(h, out var r)) return;
+                int ww = r.Right - r.Left, wh = r.Bottom - r.Top;
+                SetWindowPos(h, HWND_TOPMOST, (m.Left + m.Right - ww) / 2, (m.Top + m.Bottom - wh) / 2, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW);
+                w.UpdateLayout();
+            }
         }
 
         static Window Bare(bool clickThrough, bool noActivate = true)
@@ -218,6 +233,7 @@ namespace DazzlePad.Views
 
         public static void CloseAll()
         {
+            RadialMenu.CloseAny();
             try { _panel?.Close(); } catch { }
             try { _toast?.Close(); } catch { }
             try { _ind?.Close(); } catch { }
@@ -231,10 +247,14 @@ namespace DazzlePad.Views
             readonly MainWindow _main;
             AppSettings S => App.Settings;
             ReplayRecorder Rec => App.Audio.Replay;
-            readonly WrapPanel _sources = new() { Margin = new Thickness(0, 0, 0, -8) };
+            RoutingPanel _routing = null!;
             readonly StackPanel _recent = new();
-            readonly TextBox _search = Ui.Search("Название отката");
-            string _filter = "all";
+            readonly TextBox _search = Ui.Search("Название звука");
+            readonly WrapPanel _cats = new() { Margin = new Thickness(0, 0, 0, 4) };
+            readonly WrapPanel _filters = new();
+            static readonly SoundFilter F = new();   // выбранное помнится, пока программа открыта
+            int _shown = PageSize;
+            const int PageSize = 60;
             readonly Dictionary<string, Button> _playBtns = new();
             const double Gap = 10;
             readonly TextBlock _clock = new() { FontSize = 15, Margin = new Thickness(14, 3, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -279,34 +299,20 @@ namespace DazzlePad.Views
                     tiles.Children.Add(t);
                 }
 
-                var srcCard = Tile("Что пишется в откат");
-                srcCard.Margin = new Thickness(0, 0, 0, Gap);
-                ((StackPanel)srcCard.Child).Children.Add(_sources);
+                // ---- два отдельных списка: куда играть и что записывать
+                _routing = new RoutingPanel(main, stacked: false);
+                var srcCard = new Border { Child = _routing, CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 16, 18, 16), Margin = new Thickness(0, 0, 0, Gap) };
+                srcCard.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
 
-                // ---- галерея целиком: поиск, фильтры, сортировка, записи по дням
-                var recentCard = Tile("Галерея");
+                // ---- все звуки: категории, фильтры, поиск, сортировка
+                var recentCard = Tile("Звуки");
                 var gsp = (StackPanel)recentCard.Child;
                 _galleryTitle = (TextBlock)gsp.Children[0];
-                _search.TextChanged += (_, _) => BuildRecent();
+                _search.TextChanged += (_, _) => { _shown = PageSize; BuildRecent(); };
                 _search.Width = 240;
                 _search.Margin = new Thickness(0, 0, 12, 8);
-                var gbar = new WrapPanel();
-                gbar.Children.Add(_search);
-                foreach (var (id, label) in ReplayGallery.Filters)
-                {
-                    var rb = new RadioButton { Content = label, GroupName = "ovgf", IsChecked = id == _filter, Margin = new Thickness(0, 0, 4, 8) };
-                    rb.SetResourceReference(StyleProperty, "Chip");
-                    string f = id;
-                    rb.Checked += (_, _) => { _filter = f; BuildRecent(); };
-                    gbar.Children.Add(rb);
-                }
-                var sort = ReplayGallery.SortButton(() => S.GallerySort, v => { S.GallerySort = v; S.Save(); BuildRecent(); });
-                sort.Margin = new Thickness(8, 0, 4, 8);
-                gbar.Children.Add(sort);
-                var galleryBtn = Btn(Ui.Label("maximize-2", "Открыть окном"), () => { Close(); _main.OpenGallery(); }, "GhostBtn", "Галерея отдельным окном");
-                galleryBtn.Margin = new Thickness(0, 0, 0, 8);
-                gbar.Children.Add(galleryBtn);
-                gsp.Children.Add(gbar);
+                gsp.Children.Add(_cats);
+                gsp.Children.Add(_filters);
                 gsp.Children.Add(_recent);
 
                 // ширина не зависит от содержимого: при пустом поиске карточки не «схлопываются»
@@ -327,7 +333,7 @@ namespace DazzlePad.Views
                 Closed += (_, _) => App.Library.Changed -= LibChanged;
             }
 
-            void LibChanged() => Dispatcher.BeginInvoke(new Action(BuildRecent));
+            void LibChanged() => Dispatcher.BeginInvoke(new Action(() => { BuildFilters(); BuildRecent(); }));
 
             public void Open()
             {
@@ -338,7 +344,8 @@ namespace DazzlePad.Views
                 SetWindowPos(h, HWND_TOPMOST, m.Left, m.Top, m.Right - m.Left, m.Bottom - m.Top, SWP_SHOWWINDOW);
                 Activate();
                 Focus();
-                BuildSources();
+                _routing.Build();
+                BuildFilters();
                 BuildRecent();
                 Refresh();
                 _timer.Start();
@@ -418,46 +425,118 @@ namespace DazzlePad.Views
                 return tile;
             }
 
-            void BuildSources()
+            // ---------------- фильтры
+            void Changed() { _shown = PageSize; BuildFilters(); BuildRecent(); }
+
+            void BuildFilters()
             {
-                _sources.Children.Clear();
-                CheckBox Chip(object text, bool on, bool enabled, Action<bool> set, string? tip = null)
+                _cats.Children.Clear();
+                var lib = App.Library;
+                if (F.Category.Length > 0 && F.Category != "*none" && !lib.Categories.Contains(F.Category)) F.Category = "";
+                void Cat(string key, string title, CategoryLook look, int count)
                 {
-                    var cb = new CheckBox { Content = text, IsChecked = on, IsEnabled = enabled, ToolTip = tip, Margin = new Thickness(0, 0, 6, 8) };
-                    cb.SetResourceReference(StyleProperty, "CheckChip");
-                    ToolTipService.SetShowOnDisabled(cb, true);
-                    cb.Click += (_, _) => { set(cb.IsChecked == true); S.Save(); _main.RefreshReplayInfo(); BuildSources(); };
-                    return cb;
+                    if (count == 0 && key.Length > 0 && key != Library.ReplayCategory) return;
+                    var row = new StackPanel { Orientation = Orientation.Horizontal };
+                    string img = lib.CategoryIcons.TryGetValue(key, out var ic) ? Library.IconImage(ic) : "";
+                    if (img.Length > 0) row.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Background = new ImageBrush(CoverHelper.Load(img, 48)) { Stretch = Stretch.UniformToFill } });
+                    else if (look.Emoji.Length > 0) row.Children.Add(new TextBlock { Text = look.Emoji, Foreground = look.Brush, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+                    else row.Children.Add(new Icon { Kind = look.Kind, Size = 16, Foreground = look.Brush });
+                    row.Children.Add(new TextBlock { Text = title, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                    var n = new TextBlock { Text = count.ToString(), Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 };
+                    n.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                    row.Children.Add(n);
+                    var rb = new RadioButton { Content = row, GroupName = "ovcat", IsChecked = F.Category == key, Margin = new Thickness(0, 0, 4, 8) };
+                    rb.SetResourceReference(StyleProperty, "Chip");
+                    rb.Checked += (_, _) => { F.Category = key; if (key != Library.ReplayCategory && key.Length > 0) F.Source = ""; Changed(); };
+                    _cats.Children.Add(rb);
                 }
-                _sources.Children.Add(Chip(Ui.Label("mic", "Мой микрофон"), S.ReplayMic, true, v => S.ReplayMic = v));
-                _sources.Children.Add(Chip(Ui.Label("volume-2", "Весь звук ПК"), S.ReplaySystem, true, v => S.ReplaySystem = v));
-                foreach (var st in Rec.AppStatus(takePeaks: false).Where(a => !a.Auto || a.Heard))
+                CategoryLook Theme(string icon, string color) => new(icon, "", Palette.Brush(ThemeManager.C(color)));
+                Cat("", "Все", Theme("library", "AccentColor"), lib.Sounds.Count);
+                Cat(Library.ReplayCategory, "Откаты", Theme("history", "Accent2Color"), lib.Sounds.Count(x => x.IsReplay));
+                foreach (var c in lib.Categories.Where(c => c != Library.ReplayCategory)) Cat(c, c, CategoryLook.Of(c), lib.Sounds.Count(x => x.Category == c));
+                Cat("*none", "Без категории", Theme("folder", "MutedColor"), lib.Sounds.Count(x => x.Category.Length == 0));
+
+                _filters.Children.Clear();
+                _filters.Children.Add(_search);
+                _filters.Children.Add(Pick("calendar", SoundFilter.Dates, () => F.Date, v => F.Date = v));
+                _filters.Children.Add(Pick("timer", SoundFilter.Lengths, () => F.Length, v => F.Length = v));
+                var sources = lib.Sounds.Where(x => x.IsReplay).SelectMany(x => x.Stems).Select(x => x.Title).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+                if (F.Source.Length > 0 && !sources.Contains(F.Source, StringComparer.OrdinalIgnoreCase)) F.Source = "";
+                if (sources.Count > 0 && F.Category is ("" or Library.ReplayCategory))
+                    _filters.Children.Add(Pick("app-window", sources.Select(x => (x, x)).Prepend(("", "Любой источник")).ToArray(), () => F.Source, v => F.Source = v));
+                _filters.Children.Add(Toggle("star", "Избранные", F.Favorite, v => F.Favorite = v));
+                _filters.Children.Add(Toggle("keyboard", "С клавишей", F.Hotkey, v => F.Hotkey = v));
+                var sort = ReplayGallery.SortButton(() => S.GallerySort, v => { S.GallerySort = v; S.Save(); BuildRecent(); });
+                sort.Margin = new Thickness(4, 0, 4, 8);
+                _filters.Children.Add(sort);
+                if (F.Active || _search.Text.Length > 0)
                 {
-                    string app = st.Name;
-                    _sources.Children.Add(Chip(Ui.Label("app-window", app), !S.ReplayAppsOff.Contains(app, StringComparer.OrdinalIgnoreCase), !S.ReplaySystem,
-                        v => { S.ReplayAppsOff.RemoveAll(a => string.Equals(a, app, StringComparison.OrdinalIgnoreCase)); if (!v) S.ReplayAppsOff.Add(app); },
-                        S.ReplaySystem ? "Уже входит во «Весь звук ПК» (дорожка всё равно сохраняется — включите её потом в редакторе)" : null));
+                    var reset = Btn(Ui.Label("x", "Сбросить"), () => { F.Reset(); _search.Text = ""; Changed(); }, "GhostBtn", "Убрать фильтры, оставить категорию");
+                    reset.Margin = new Thickness(0, 0, 4, 8);
+                    _filters.Children.Add(reset);
+                }
+                if (F.Category == Library.ReplayCategory)
+                {
+                    var win = Btn(Ui.Ico("maximize-2"), () => { Close(); _main.OpenGallery(); }, "GhostBtn", "Галерея откатов отдельным окном");
+                    win.Margin = new Thickness(0, 0, 0, 8);
+                    _filters.Children.Add(win);
                 }
             }
 
-            /// <summary>Вся галерея откатов плитками (как в NVIDIA App): по дням при сортировке по дате.</summary>
+            CheckBox Toggle(string icon, string text, bool on, Action<bool> set)
+            {
+                var cb = new CheckBox { Content = Ui.Label(icon, text), IsChecked = on, Margin = new Thickness(0, 0, 4, 8) };
+                cb.SetResourceReference(StyleProperty, "CheckChip");
+                cb.Click += (_, _) => { set(cb.IsChecked == true); Changed(); };
+                return cb;
+            }
+
+            /// <summary>Фильтр со списком. Когда выбрано не «любое», кнопка подсвечена.</summary>
+            Button Pick(string icon, (string id, string title)[] items, Func<string> get, Action<string> set)
+            {
+                string cur = get();
+                var b = new Button { Content = Ui.Label(icon, items.FirstOrDefault(x => x.id == cur).title ?? items[0].title, 16, 8, tail: "chevron-down"), Padding = new Thickness(11, 0, 11, 0), Margin = new Thickness(0, 0, 4, 8) };
+                b.SetResourceReference(StyleProperty, "GhostBtn");
+                if (cur.Length > 0) { b.SetResourceReference(BackgroundProperty, "SelectedItemBrush"); b.SetResourceReference(ForegroundProperty, "TextBrush"); }
+                b.Click += (_, _) =>
+                {
+                    var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+                    foreach (var (id, t) in items)
+                    {
+                        var mi = new MenuItem { Header = t, IsCheckable = true, IsChecked = id == cur };
+                        mi.Click += (_, _) => { set(id); Changed(); };
+                        m.Items.Add(mi);
+                    }
+                    m.IsOpen = true;
+                };
+                return b;
+            }
+
+            /// <summary>Звуки по выбранным фильтрам; при сортировке по дате — с заголовками дней.</summary>
             void BuildRecent()
             {
                 _recent.Children.Clear();
                 _playBtns.Clear();
-                var list = ReplayGallery.Query(_filter, S.GallerySort, _search.Text);
-                int all = App.Library.Sounds.Count(x => x.IsReplay);
-                _galleryTitle!.Text = list.Count == all ? $"Галерея, {all}" : $"Галерея, {list.Count} из {all}";
+                var list = ReplayGallery.Sort(F.Apply(App.Library.Sounds, _search.Text), S.GallerySort).ToList();
+                int all = App.Library.Sounds.Count(F.InCategory);
+                string title = F.Category switch { "" => "Все звуки", "*none" => "Без категории", var c => c };
+                _galleryTitle!.Text = list.Count == all ? $"{title}, {all}" : $"{title}, {list.Count} из {all}";
                 if (list.Count == 0)
                 {
-                    var none = new TextBlock { Text = all == 0 ? "Откатов пока нет. Сохраните первый кнопкой выше." : "Ничего не найдено. Попробуйте другое слово или фильтр «Все».", FontSize = 13.5, Margin = new Thickness(0, 14, 0, 14) };
+                    var none = new TextBlock
+                    {
+                        Text = all > 0 ? "Ничего не найдено. Нажмите «Сбросить» или выберите другую категорию."
+                             : F.Category == Library.ReplayCategory ? "Откатов пока нет. Сохраните первый кнопкой выше." : "Здесь пока нет звуков.",
+                        FontSize = 13.5, Margin = new Thickness(0, 14, 0, 14),
+                    };
                     none.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                     _recent.Children.Add(none);
                     return;
                 }
+                var part = list.Take(_shown).ToList();
                 IEnumerable<IGrouping<DateTime, Sound>> groups = ReplayGallery.ByDate(S.GallerySort)
-                    ? list.GroupBy(x => x.Added.Date)
-                    : list.GroupBy(_ => DateTime.MinValue);
+                    ? part.GroupBy(x => x.Added.Date)
+                    : part.GroupBy(_ => DateTime.MinValue);
                 foreach (var g in groups)
                 {
                     if (g.Key != DateTime.MinValue)
@@ -470,14 +549,23 @@ namespace DazzlePad.Views
                     foreach (var snd in g) wrap.Children.Add(ClipTile(snd));
                     _recent.Children.Add(wrap);
                 }
+                if (list.Count > part.Count)
+                {
+                    var more = Btn($"Показать ещё {Math.Min(PageSize, list.Count - part.Count)}", () => { _shown += PageSize; BuildRecent(); });
+                    more.HorizontalAlignment = HorizontalAlignment.Center;
+                    more.Margin = new Thickness(0, 14, 0, 0);
+                    _recent.Children.Add(more);
+                }
             }
 
             FrameworkElement ClipTile(Sound s)
             {
                 var wave = ReplayGallery.Wave(s, 34);
                 wave.Margin = new Thickness(0, 0, 6, 9);
+                if (!s.IsReplay || s.Color.Length > 0) wave.Brush = Palette.Brush(Palette.ForSound(s));
                 var name = new TextBlock { Text = s.Name, FontWeight = FontWeights.SemiBold, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = s.Name };
-                var meta = new TextBlock { Text = $"{Ago(s.Added)}, {MainWindow.Fmt(s.Duration)}", FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) };
+                string extra = s.IsReplay ? Ago(s.Added) : Hotkey.Pretty(s.Hotkey) is { Length: > 0 } k ? k : s.Category.Length > 0 ? s.Category : Ago(s.Added);
+                var meta = new TextBlock { Text = $"{extra}, {MainWindow.Fmt(s.Duration)}", TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) };
                 meta.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 var play = ReplayGallery.IconButton("headphones", "Прослушать только себе",
                     () => { if (App.Audio.IsPlaying(s.Id)) App.Audio.StopKey(s.Id); else _main.PlaySound(s, monitorOnly: true); });
@@ -494,7 +582,8 @@ namespace DazzlePad.Views
                 sp.Children.Add(meta);
                 sp.Children.Add(row);
                 var card = new Border { Child = sp, CornerRadius = new CornerRadius(10), Padding = new Thickness(13, 12, 6, 6) };
-                card.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
+                if (s.IsReplay && s.Color.Length == 0) card.SetResourceReference(Border.BackgroundProperty, "PanelAltBrush");
+                else card.Background = Palette.Brush(Palette.Pad(Palette.ForSound(s), lit: false));
                 return card;
             }
 

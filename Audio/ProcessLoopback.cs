@@ -28,7 +28,14 @@ namespace DazzlePad.Audio
         Thread? _thread;
         volatile bool _running;
 
-        public ProcessLoopbackCapture(int processId) => ProcessId = processId;
+        readonly bool _exclude;
+
+        /// <param name="exclude">true — наоборот: весь звук компьютера, КРОМЕ этого процесса.</param>
+        public ProcessLoopbackCapture(int processId, bool exclude = false)
+        {
+            ProcessId = processId;
+            _exclude = exclude;
+        }
 
         // ---------------------------------------------------------------- COM
         [ComImport, Guid("41D949AB-9862-444A-80F6-C261334DA5EB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -78,7 +85,7 @@ namespace DazzlePad.Audio
         /// <summary>Запуск. Вызывать не из UI-потока: ждёт активации до 5 секунд.</summary>
         public void Start()
         {
-            // AUDIOCLIENT_ACTIVATION_PARAMS { ActivationType = PROCESS_LOOPBACK, TargetProcessId, Mode = INCLUDE_TREE }
+            // AUDIOCLIENT_ACTIVATION_PARAMS { ActivationType = PROCESS_LOOPBACK, TargetProcessId, Mode = INCLUDE_TREE | EXCLUDE_TREE }
             IntPtr prm = Marshal.AllocHGlobal(12);
             // PROPVARIANT { vt = VT_BLOB, blob = { cbSize, pBlobData } }
             int pvSize = IntPtr.Size == 8 ? 24 : 16;
@@ -88,7 +95,7 @@ namespace DazzlePad.Audio
             {
                 Marshal.WriteInt32(prm, 0, 1);
                 Marshal.WriteInt32(prm, 4, ProcessId);
-                Marshal.WriteInt32(prm, 8, 0);
+                Marshal.WriteInt32(prm, 8, _exclude ? 1 : 0);
                 for (int i = 0; i < pvSize; i++) Marshal.WriteByte(pv, i, 0);
                 Marshal.WriteInt16(pv, 0, 65);                         // VT_BLOB
                 Marshal.WriteInt32(pv, 8, 12);                         // cbSize

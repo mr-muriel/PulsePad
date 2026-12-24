@@ -39,6 +39,7 @@ namespace DazzlePad.Controls
 
         public ColorButton()
         {
+            SetResourceReference(StyleProperty, typeof(Button));   // стиль по типу к наследнику сам не применяется
             HorizontalContentAlignment = HorizontalAlignment.Left;
             Padding = new Thickness(8, 6, 14, 6);
             FontWeight = FontWeights.Normal;

@@ -39,6 +39,22 @@ namespace DazzlePad.Controls
             return Cache[kind] = g;
         }
 
+        public static bool Has(string kind) => IconData.Paths.ContainsKey(kind);
+
+        /// <summary>Нарисовать значок внутри чужого OnRender (круговое меню), центр — в точке c.</summary>
+        public static void Draw(DrawingContext dc, string kind, Brush brush, Point c, double size)
+        {
+            var g = Geo(kind);
+            if (g == null) return;
+            double k = size / 24;
+            dc.PushTransform(new TranslateTransform(c.X - size / 2, c.Y - size / 2));
+            dc.PushTransform(new ScaleTransform(k, k));
+            if (kind.EndsWith("-fill")) dc.DrawGeometry(brush, null, g);
+            else dc.DrawGeometry(null, new Pen(brush, Math.Clamp(1.6 / k, 1.6, 2.6)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, g);
+            dc.Pop();
+            dc.Pop();
+        }
+
         protected override Size MeasureOverride(Size availableSize) => new(Size, Size);
 
         protected override void OnRender(DrawingContext dc)

@@ -25,7 +25,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <c:Icon Kind="{Binding IconKind}" Foreground="{Binding IconBrush}" Size="17" HorizontalAlignment="Left"/>
-                <TextBlock Text="{Binding Icon}" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Icon}" FontSize="15" VerticalAlignment="Center" Foreground="{Binding IconBrush}"/>
                 <Border Width="18" Height="18" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Center"
                         Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}">
                     <Border.Background>
@@ -41,8 +41,12 @@
         <DataTemplate x:Key="TileTemplate" DataType="{x:Type v:TileVM}">
             <Grid x:Name="Card" Cursor="Hand" Background="Transparent" ToolTip="{Binding CategoryText}"
                   MouseLeftButtonDown="Tile_LeftDown" MouseMove="Tile_MouseMove"
-                  MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp"
-                  AllowDrop="True" DragOver="Tile_DragOver" DragLeave="Tile_DragLeave" Drop="Tile_Drop">
+                  MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp" MouseLeave="Tile_Leave">
+                <!-- пустое место, пока пэд в руке -->
+                <Rectangle x:Name="Slot" RadiusX="10" RadiusY="10" Stroke="{Binding Accent}" StrokeThickness="1.5" StrokeDashArray="4 4" Margin="1" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <!-- нижняя грань: пэд имеет толщину и утапливается при нажатии и пока играет -->
+                <Border x:Name="Lip" CornerRadius="10" Background="{Binding LipBrush}" Margin="0,5,0,0"/>
+                <Grid x:Name="Face" Margin="0,0,0,5">
                 <Border CornerRadius="10" Background="{Binding PadBrush}"/>
                 <!-- обложка и затемнение снизу, чтобы читался текст -->
                 <Border CornerRadius="10" IsHitTestVisible="False" Visibility="{Binding HasCover, Converter={StaticResource BoolVis}}">
@@ -98,12 +102,7 @@
                         <TextBlock x:Name="DurText" Grid.Column="1" Text="{Binding DurationText}" FontSize="12.5" Foreground="{DynamicResource TextBrush}" Opacity="0.75" VerticalAlignment="Bottom" Margin="10,0,0,1"/>
                     </Grid>
                 </Grid>
-
-                <!-- «вставить сюда» при перетаскивании -->
-                <Border Width="4" HorizontalAlignment="Left" Margin="-7,4,0,4" CornerRadius="2" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                        Visibility="{Binding DropBefore, Converter={StaticResource BoolVis}}"/>
-                <Border Width="4" HorizontalAlignment="Right" Margin="0,4,-7,4" CornerRadius="2" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                        Visibility="{Binding DropAfter, Converter={StaticResource BoolVis}}"/>
+                </Grid>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasCover}" Value="True">
@@ -116,7 +115,16 @@
                 <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
                     <Setter TargetName="Hover" Property="Opacity" Value="1"/>
                 </Trigger>
+                <DataTrigger Binding="{Binding IsPressed}" Value="True">
+                    <Setter TargetName="Face" Property="Margin" Value="0,4,0,1"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDragged}" Value="True">
+                    <Setter TargetName="Face" Property="Visibility" Value="Hidden"/>
+                    <Setter TargetName="Lip" Property="Visibility" Value="Hidden"/>
+                    <Setter TargetName="Slot" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                    <Setter TargetName="Face" Property="Margin" Value="0,3,0,2"/>
                     <Setter TargetName="Lit" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="PlayGlyph" Property="Kind" Value="stop-fill"/>
@@ -131,10 +139,9 @@
 
         <!-- строка звука (вид «список») -->
         <DataTemplate x:Key="RowTemplate" DataType="{x:Type v:TileVM}">
-            <Grid x:Name="Card" Cursor="Hand" Background="Transparent" Height="44" Margin="0,0,0,2" ToolTip="{Binding CategoryText}"
+            <Grid x:Name="Card" Cursor="Hand" Background="Transparent" ToolTip="{Binding CategoryText}"
                   MouseLeftButtonDown="Tile_LeftDown" MouseMove="Tile_MouseMove"
-                  MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp"
-                  AllowDrop="True" DragOver="Tile_DragOver" DragLeave="Tile_DragLeave" Drop="Tile_Drop">
+                  MouseLeftButtonUp="Tile_LeftUp" MouseRightButtonUp="Tile_RightUp" MouseLeave="Tile_Leave">
                 <Border x:Name="Hover" CornerRadius="8" Background="{DynamicResource PanelBrush}"/>
                 <Border x:Name="Lit" CornerRadius="8" IsHitTestVisible="False" Visibility="Collapsed">
                     <Border.Background>
@@ -173,10 +180,6 @@
                     </Border>
                     <TextBlock Grid.Column="4" Text="{Binding DurationText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
-                <Border Height="3" VerticalAlignment="Top" Margin="4,-3,4,0" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                        Visibility="{Binding DropBefore, Converter={StaticResource BoolVis}}"/>
-                <Border Height="3" VerticalAlignment="Bottom" Margin="4,0,4,-3" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" IsHitTestVisible="False"
-                        Visibility="{Binding DropAfter, Converter={StaticResource BoolVis}}"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasCover}" Value="True">
@@ -185,6 +188,9 @@
                 <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
                     <Setter TargetName="Hover" Property="Background" Value="{DynamicResource PanelAltBrush}"/>
                 </Trigger>
+                <DataTrigger Binding="{Binding IsDragged}" Value="True">
+                    <Setter TargetName="Card" Property="Opacity" Value="0.25"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                     <Setter TargetName="Lit" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="PlayGlyph" Property="Kind" Value="stop-fill"/>
@@ -196,14 +202,17 @@
         </DataTemplate>
 
         <ItemsPanelTemplate x:Key="TilesPanel">
-            <c:TilePanel/>
+            <c:TilePanel ItemHeight="116" Animate="True"/>
         </ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="ListPanel">
-            <StackPanel/>
+            <c:TilePanel MinItemWidth="100000" ItemHeight="44" Spacing="2" Animate="True"/>
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="CatsPanel">
+            <c:TilePanel MinItemWidth="100000" ItemHeight="38" Spacing="0" Animate="True"/>
         </ItemsPanelTemplate>
     </Window.Resources>
 
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" MouseMove="Root_MouseMove" MouseLeftButtonUp="Root_LeftUp" LostMouseCapture="Root_LostCapture">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="232"/>
             <ColumnDefinition Width="*"/>
@@ -224,8 +233,7 @@
                 </StackPanel>
 
                 <ListBox x:Name="StdList" DockPanel.Dock="Top" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}" Margin="0,2,0,0"
-                         SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"
-                         DragOver="Cat_DragOver" DragLeave="Cat_DragLeave" Drop="Cat_Drop"/>
+                         SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"/>
                 <Button DockPanel.Dock="Top" Style="{StaticResource SideBtn}" Click="Gallery_Click" Margin="0,1"
                         Content="{c:Label audio-lines, 'Галерея откатов', Size=17}"
                         ToolTip="Все откаты по дням: прослушать, включить в эфир, отправить в чат, открыть в редакторе"/>
@@ -235,7 +243,7 @@
 
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="Settings_Click" Content="{c:Label settings, 'Настройки', Size=17}"/>
                 <Button x:Name="AddCatBtn" DockPanel.Dock="Bottom" Style="{StaticResource SideBtn}" Click="AddCategory_Click" Margin="0,8,0,1"
-                        AllowDrop="True" DragOver="AddCat_DragOver" Drop="AddCat_Drop" ToolTip="Можно перетащить сюда звук — создастся категория"
+                        ToolTip="Можно перетащить сюда звук — создастся категория"
                         Content="{c:Label plus, 'Новая категория', Size=17}"/>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,16,0,0">
@@ -244,9 +252,8 @@
                             <TextBlock x:Name="UserHeader" Text="Мои категории" Style="{StaticResource Caps}"/>
                         </Expander.Header>
                         <StackPanel>
-                            <ListBox x:Name="UserList" Style="{StaticResource SideList}" ItemTemplate="{StaticResource CatTemplate}"
-                                     SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"
-                                     DragOver="Cat_DragOver" DragLeave="Cat_DragLeave" Drop="Cat_Drop"/>
+                            <ListBox x:Name="UserList" Style="{StaticResource SideList}" ItemsPanel="{StaticResource CatsPanel}" PreviewMouseLeftButtonDown="Cats_LeftDown" PreviewMouseMove="Cats_MouseMove" ItemTemplate="{StaticResource CatTemplate}"
+                                     SelectionChanged="CatList_SelectionChanged" MouseRightButtonUp="CatList_RightUp"/>
                             <TextBlock x:Name="UserEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="12,4,8,4" LineHeight="18"
                                        Text="Создайте категорию кнопкой ниже и перетаскивайте в неё звуки."/>
                         </StackPanel>
@@ -275,6 +282,9 @@
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Content="{c:Label plus, 'Добавить звуки'}" Click="Add_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="RouteBtn" Content="{c:Label sliders-horizontal, 'Вывод и запись'}" Click="Route_Click" Margin="0,0,8,0"
+                            ToolTip="Куда идут звуки и что пишется в откат: это два отдельных списка"/>
+                    <Button x:Name="RadialBtn" Content="{c:Ico disc-3, Size=18}" Click="Radial_Click" Padding="0" Width="40" Margin="0,0,8,0"/>
                     <Button Content="{c:Label stop-fill, 'Стоп', Size=13}" Click="StopAll_Click" ToolTip="Остановить все звуки"/>
                 </StackPanel>
                 <Grid>
@@ -434,6 +444,16 @@
         <Border x:Name="Toast" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,122"
                 Padding="16,10" CornerRadius="10" Background="{DynamicResource TextBrush}" Opacity="0" IsHitTestVisible="False">
             <TextBlock x:Name="ToastText" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BgBrush}" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- пэд в руке и подсказка, что будет, если отпустить -->
+        <Canvas x:Name="DragLayer" Grid.ColumnSpan="2" IsHitTestVisible="False"/>
+        <Border x:Name="DragPill" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,13,0,0" Padding="16,0" Height="36" CornerRadius="18"
+                Background="{DynamicResource TextBrush}" Visibility="Collapsed" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource BgBrush}">
+                <c:Icon x:Name="DragPillIcon" Kind="move-horizontal" Size="16"/>
+                <TextBlock x:Name="DragPillText" FontSize="13" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
         </Border>
 
         <!-- подсветка при перетаскивании файлов -->

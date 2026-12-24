@@ -29,6 +29,9 @@ namespace DazzlePad
         {
             string ver = typeof(App).Assembly.GetName().Version?.ToString() ?? "";
             if (s.LastVersion == ver) return;
+            // 5.1: новый стиль «Дека». Меняем только у тех, кто сидел на прежней теме по умолчанию, и один раз
+            if (Version.TryParse(s.LastVersion, out var was) && was < new Version(5, 1) && s.Theme == "neon")
+                s.Theme = "deck";
             s.LastVersion = ver;
             s.Save();
             try { SHChangeNotify(0x08000000 /*SHCNE_ASSOCCHANGED*/, 0x1000 /*SHCNF_FLUSH*/, IntPtr.Zero, IntPtr.Zero); } catch { }

@@ -70,7 +70,7 @@
                                            Text="Как в Soundpad: PulsePad встраивается в выбранные приложения и подмешивает звуки прямо в то, что они слышат с вашего микрофона. В Discord и играх оставьте свой обычный микрофон. Кабель, драйверы и права администратора не нужны."/>
                                 <DockPanel Margin="0,14,0,6">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Content="{c:Label plus, 'Приложение'}" Click="AddHookApp_Click" Padding="8,0"/>
-                                    <TextBlock Text="Куда подмешивать" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Куда идут звуки (запись отката настраивается отдельно)" Style="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <Border CornerRadius="10" Background="{DynamicResource PanelAltBrush}" Padding="6,4">
                                     <StackPanel x:Name="HookList"/>
@@ -161,6 +161,8 @@
                             <WrapPanel>
                                 <CheckBox x:Name="PickMic" Style="{StaticResource CheckChip}" Content="{c:Label mic, 'Мой микрофон'}"/>
                                 <CheckBox x:Name="PickSys" Style="{StaticResource CheckChip}" Content="{c:Label volume-2, 'Весь звук ПК'}" Click="PickSys_Click"/>
+                                <CheckBox x:Name="PickOwn" Style="{StaticResource CheckChip}" Content="{c:Label music, 'Звуки PulsePad'}"
+                                          ToolTip="Входят во «Весь звук ПК». Снимите, чтобы включённые вами звуки не попадали в откат"/>
                             </WrapPanel>
 
                             <TextBlock Text="Звуки определённых приложений" Style="{StaticResource Label}" Margin="0,8,0,2"/>
