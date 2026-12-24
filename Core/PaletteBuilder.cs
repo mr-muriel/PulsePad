@@ -171,7 +171,7 @@ namespace DazzlePad.Core
             B("BgBrush", bg); B("PanelBrush", pn); B("PanelAltBrush", alt); B("HoverBrush", hov); B("LineBrush", line);
             B("TextBrush", text); B("MutedBrush", muted); B("AccentBrush", acc); B("Accent2Brush", acc2); B("DangerBrush", dan);
             B("WarnBrush", warn); B("OnAccentBrush", on); B("FavBrush", fav);
-            B("OverlayBrush", ov); B("OverlayStrongBrush", ovs); B("SoftBrush", soft); B("TrackBrush", track); B("KnobBrush", dark ? text : "#FFFFFF");
+            B("OverlayBrush", ov); B("OverlayStrongBrush", ovs); B("SoftBrush", soft); B("TrackBrush", track); B("EdgeBrush", dark ? "#40000000" : "#1C1B2A3A"); B("KnobBrush", dark ? text : "#FFFFFF");
             B("ThumbBrush", th); B("ThumbHoverBrush", thh); B("SelectedItemBrush", Alpha(acc, dark ? 0x26 : 0x1C)); B("DialogBorderBrush", Mix(line, text, dark ? 0.08 : 0.10));
             B("ToastBrush", Alpha(alt, 0xF8)); B("ScrimBrush", Alpha(bg, 0xD9)); B("WaveBgBrush", wave);
             B("BannerBgBrush", Alpha(warn, 0x1C)); B("BannerBorderBrush", Alpha(warn, 0x60)); B("BannerTextBrush", bannerText);

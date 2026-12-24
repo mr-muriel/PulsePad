@@ -69,6 +69,8 @@ namespace DazzlePad.Views
             Sources.Children.Add(Chip("system", Ui.Label("volume-2", "Весь звук ПК"), S.ReplaySystem, true,
                 "Всё, что играет в наушниках: друзья в Discord, игра, видео, звуки PulsePad"));
 
+            Sources.Children.Add(RoutingPanel.OwnSoundsChip(() => { BuildSources(); _main.RefreshReplayInfo(); }));
+
             // свои приложения + найденные сами (те, что играли звук за время буфера)
             foreach (var st in Rec.AppStatus(takePeaks: false).Where(a => !a.Auto || a.Heard))
             {

@@ -32,6 +32,14 @@ namespace DazzlePad.Views
         {
             if (cat == Library.ReplayCategory) return ThemeManager.C("Accent2Color");
             if (string.IsNullOrEmpty(cat)) return ThemeManager.C("AccentColor");
+            if (App.Library?.CategoryColors.TryGetValue(cat, out var own) == true)
+                try { return (Color)ColorConverter.ConvertFromString(own); } catch { }
+            return DefaultFor(cat);
+        }
+
+        /// <summary>Цвет категории, если свой не выбран: постоянный для названия.</summary>
+        public static Color DefaultFor(string cat)
+        {
             int h = 0;
             foreach (char c in cat) h = unchecked(h * 31 + c);
             return (Color)ColorConverter.ConvertFromString(Hex[Math.Abs(h % Hex.Length)]);
@@ -81,6 +89,8 @@ namespace DazzlePad.Views
         public SolidColorBrush Accent => Palette.Brush(Palette.ForSound(Sound));
         /// <summary>Фон пэда: цвет звука, приглушённый под тему.</summary>
         public SolidColorBrush PadBrush => Palette.Brush(Palette.Pad(Palette.ForSound(Sound), lit: false));
+        /// <summary>Нижняя грань пэда: тот же цвет, темнее.</summary>
+        public SolidColorBrush LipBrush => Palette.Brush(Palette.Mix(Palette.Pad(Palette.ForSound(Sound), lit: false), Colors.Black, 0.42));
         /// <summary>«Зажжённая» часть играющего пэда.</summary>
         public Color LitColor => Palette.Pad(Palette.ForSound(Sound), lit: true);
         /// <summary>Цвет значка на пэде: чуть ближе к тексту, чтобы читался и на светлых темах.</summary>
@@ -120,16 +130,33 @@ namespace DazzlePad.Views
 
         public string CategoryName => string.IsNullOrEmpty(Sound.Category) ? "—" : Sound.Category;
 
-        // метки «вставить сюда» при перетаскивании (до или после этого звука)
-        bool _dropBefore, _dropAfter;
-        public bool DropBefore { get => _dropBefore; set => Set(ref _dropBefore, value); }
-        public bool DropAfter { get => _dropAfter; set => Set(ref _dropAfter, value); }
+        // пэд зажат мышью; пэд «в руке» (на его месте остаётся пустой слот)
+        bool _pressed, _dragged;
+        public bool IsPressed { get => _pressed; set => Set(ref _pressed, value); }
+        public bool IsDragged { get => _dragged; set => Set(ref _dragged, value); }
 
         public void Refresh()
         {
-            Raise(nameof(Name)); Raise(nameof(Accent)); Raise(nameof(PadBrush)); Raise(nameof(LitColor)); Raise(nameof(Ink)); Raise(nameof(HotkeyText));
+            Raise(nameof(Name)); Raise(nameof(CategoryName)); Raise(nameof(LipBrush)); Raise(nameof(Accent)); Raise(nameof(PadBrush)); Raise(nameof(LitColor)); Raise(nameof(Ink)); Raise(nameof(HotkeyText));
             Raise(nameof(HasHotkey)); Raise(nameof(Favorite)); Raise(nameof(Loop)); Raise(nameof(DurationText));
             Raise(nameof(CategoryText)); Raise(nameof(Missing)); Raise(nameof(Cover)); Raise(nameof(HasCover));
+        }
+    }
+
+    /// <summary>Значок категории: векторный (его имя после «ico:»), эмодзи или точка — всё в цвете категории.</summary>
+    public readonly record struct CategoryLook(string Kind, string Emoji, SolidColorBrush Brush)
+    {
+        public const string Prefix = "ico:";
+
+        public static CategoryLook Of(string cat) =>
+            Of(App.Library.CategoryIcons.TryGetValue(cat, out var ic) ? ic : "", Palette.ForCategory(cat));
+
+        public static CategoryLook Of(string icon, Color color)
+        {
+            var brush = Palette.Brush(color);
+            if (icon.StartsWith(Prefix) && Icon.Has(icon[Prefix.Length..])) return new(icon[Prefix.Length..], "", brush);
+            bool img = Library.IconImage(icon).Length > 0;
+            return icon.Length == 0 || icon.StartsWith(Prefix) ? new("dot-fill", "", brush) : new("", img ? "" : icon, brush);
         }
     }
 
@@ -145,6 +172,9 @@ namespace DazzlePad.Views
         public Brush IconBrush { get; init; } = Brushes.White;
         public ImageSource? IconImage { get; init; }
         public bool HasImage => IconImage != null;
+        public bool LooksLike(CategoryItem o) =>
+            Key == o.Key && Title == o.Title && Icon == o.Icon && IconKind == o.IconKind && Count == o.Count && ReferenceEquals(IconImage, o.IconImage)
+            && (IconBrush as SolidColorBrush)?.Color == (o.IconBrush as SolidColorBrush)?.Color;
         public bool IsUser => Key != All && Key != Library.ReplayCategory;
     }
 }

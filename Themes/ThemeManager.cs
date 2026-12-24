@@ -15,6 +15,8 @@ namespace DazzlePad
     {
         public static readonly ThemeInfo[] BuiltIn =
         {
+            // «Дека»: по мотивам звукового приложения Bop из коллекции Open UI — ночная сине-серая дека, небо и коралл
+            new("deck", "Дека", "#18212A", "#222D3A", "#313E52", "#EDF2F8", "#9FADC1", "#6CC6E8", "#F5849B"),
             new("neon", "Пульс", "#1D2127", "#252A31", "#2F353E", "#EDF0F3", "#99A3AF", "#8AB4FF", "#6FD6C0"),
             new("cyber", "Киберпанк", "#1B1720", "#241F2B", "#2F2938", "#F1ECF7", "#A79DB4", "#FF5C8A", "#F5DE4B"),
             new("aurora", "Аврора", "#16211F", "#1D2B28", "#273834", "#E9F2F0", "#95A9A3", "#4FD1A1", "#7CC7F2"),
@@ -38,7 +40,7 @@ namespace DazzlePad
         public static IEnumerable<ThemeInfo> All =>
             BuiltIn.Concat(_custom.Select(c => new ThemeInfo(c.Id, c.Name, c.Bg, c.Panel, c.PanelAlt, c.Text, c.Muted, c.Accent, c.Accent2, true)));
 
-        public static string Current { get; private set; } = "neon";
+        public static string Current { get; private set; } = "deck";
 
         /// <summary>Срабатывает после смены темы (для элементов, которые рисуют себя сами).</summary>
         public static event Action? Changed;
@@ -73,7 +75,7 @@ namespace DazzlePad
             _custom.FirstOrDefault(c => c.Id == id)?.Delete();
             LoadCustom();
             DazzlePad.Core.SharedSettings.Publish(App.Settings);
-            if (Current == id) Apply("neon");
+            if (Current == id) Apply("deck");
         }
 
         /// <summary>Своя тема, созданная на основе существующей (встроенной или своей).</summary>

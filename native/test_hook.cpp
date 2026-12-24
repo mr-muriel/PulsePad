@@ -97,6 +97,17 @@ int main()
     float in[3] = {0.5f, -0.25f, 1.5f}; uint8_t b[6]; float o[3];
     dz::FromFloat(in, b, 3, f16); dz::ToFloat(b, o, 3, f16);
     CHECK(std::fabs(o[0] - 0.5f) < 1e-3 && std::fabs(o[1] + 0.25f) < 1e-3 && o[2] > 0.99f, "pcm16 round trip + clamp");
+    {   // таблица маршрутов: чужая или испорченная не должна глушить звук
+        static dz::RouteTable t{};
+        t.count = 1; t.pids[0] = 7;
+        bool ok = !dz::RouteMuted(nullptr, 7) && !dz::RouteMuted(&t, 7);   // нет таблицы, нет подписи
+        t.magic = dz::ROUTE_MAGIC;
+        ok = ok && dz::RouteMuted(&t, 7) && !dz::RouteMuted(&t, 8);
+        t.count = dz::ROUTE_MAX + 1;
+        ok = ok && !dz::RouteMuted(&t, 7);
+        printf("routes %s\n", ok ? "ok" : "FAIL");
+        if (!ok) return 1;
+    }
     printf(fails ? "HOOK FAILED (%d)\n" : "HOOK OK\n", fails);
     return fails ? 1 : 0;
 }

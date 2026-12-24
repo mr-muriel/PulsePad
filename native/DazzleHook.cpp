@@ -153,6 +153,30 @@ static dz::Header* Feed()
     return (dz::Header*)g_feedView;
 }
 
+static dz::RouteTable* volatile g_route = nullptr;
+static volatile LONGLONG g_routeRetryAt = 0;
+
+/// В DazzlePad это приложение отключено от звуков: микрофон отдаём как есть, голос не глушим.
+static bool RouteOff()
+{
+    if (!g_route) {
+        LONGLONG now = (LONGLONG)GetTickCount64();
+        if (now < g_routeRetryAt) return false;
+        AcquireSRWLockExclusive(&g_feedLock);
+        if (!g_route) {
+            g_routeRetryAt = now + 1000;
+            HANDLE m = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\DazzlePad.Route.v1");
+            if (m) {
+                void* v = MapViewOfFile(m, FILE_MAP_READ, 0, 0, sizeof(dz::RouteTable));
+                if (v) g_route = (dz::RouteTable*)v;   // отображение держим до конца процесса
+                CloseHandle(m);
+            }
+        }
+        ReleaseSRWLockExclusive(&g_feedLock);
+    }
+    return dz::RouteMuted(g_route, GetCurrentProcessId());
+}
+
 // ----------------------------------------------------------------------------- подмена методов в таблице
 static bool Patch(SlotSet& set, void** vtbl, int index, void* hook)
 {
@@ -262,6 +286,7 @@ static HRESULT STDMETHODCALLTYPE HookGetBuffer(void* self, BYTE** data, UINT32* 
 
     dz::Header* h = Feed();
     if (!h || !dz::HeaderValid(h)) return hr;
+    if (RouteOff()) return hr;
     const int64_t now = (int64_t)GetTickCount64();
     uint32_t fl = *flags;
     bool mixed = false;

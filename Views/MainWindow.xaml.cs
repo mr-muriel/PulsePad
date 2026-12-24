@@ -48,6 +48,7 @@ namespace DazzlePad.Views
             ("share", "Последний откат в чат (mp3)"),
             ("overlay", "Оверлей поверх игры"),
             ("gallery", "Галерея откатов"),
+            ("radial", "Круговое меню (держать)"),
         };
 
         public static string GetActionHotkey(AppSettings s, string id) => id switch
@@ -63,6 +64,7 @@ namespace DazzlePad.Views
             "share" => s.HkShareLast,
             "overlay" => s.HkOverlay,
             "gallery" => s.HkGallery,
+            "radial" => s.HkRadial,
             _ => "",
         };
 
@@ -81,6 +83,7 @@ namespace DazzlePad.Views
                 case "share": s.HkShareLast = v; break;
                 case "overlay": s.HkOverlay = v; break;
                 case "gallery": s.HkGallery = v; break;
+                case "radial": s.HkRadial = v; break;
             }
         }
 
@@ -121,6 +124,9 @@ namespace DazzlePad.Views
             StateChanged += (_, _) => UpdateMaxState();
             Closing += OnClosing;
             PreviewKeyDown += OnLocalKey;
+
+            // клавиша кругового меню по умолчанию не должна отбирать сочетание у звука, назначенного раньше
+            if (S.HkRadial.Length > 0 && HotkeyOwner(S.HkRadial, null, "radial") != null) S.HkRadial = "";
 
             CreateTray();
             Catalog.Init(this);
@@ -299,12 +305,11 @@ namespace DazzlePad.Views
                 {
                     string icon = Lib.CategoryIcons.TryGetValue(c, out var ic) ? ic : "";
                     string img = Library.IconImage(icon);
+                    var look = CategoryLook.Of(c);
                     return new CategoryItem
                     {
                         Key = c, Title = c, Count = Lib.Sounds.Count(s => s.Category == c),
-                        Icon = img.Length > 0 ? "" : icon,
-                        IconKind = icon.Length == 0 ? "dot-fill" : "",
-                        IconBrush = icon.Length == 0 || img.Length > 0 ? Palette.Brush(c) : (Brush)FindResource("TextBrush"),
+                        Icon = look.Emoji, IconKind = look.Kind, IconBrush = look.Brush,
                         IconImage = img.Length > 0 ? CoverHelper.Load(img, 48) : null,
                     };
                 })
@@ -313,7 +318,7 @@ namespace DazzlePad.Views
             bool catalog = _category == CatalogKey;
             if (!catalog && !items.Any(i => i.Key == _category)) _category = CategoryItem.All;
             StdList.ItemsSource = std;
-            UserList.ItemsSource = mine;
+            SyncCategories(mine);
             StdList.SelectedItem = std.FirstOrDefault(i => i.Key == _category);
             UserList.SelectedItem = mine.FirstOrDefault(i => i.Key == _category);
             UserHeader.Text = "Мои категории";
@@ -351,15 +356,9 @@ namespace DazzlePad.Views
                 ? list.OrderByDescending(s => s.Favorite).ThenByDescending(s => s.Added)
                 : list.OrderByDescending(s => s.Favorite);   // OrderBy устойчивый: внутри групп порядок библиотеки
             var arr = list.ToList();
+            KeepDragged(arr);
 
-            _tiles.Clear();
-            _tileById.Clear();
-            foreach (var s in arr)
-            {
-                var vm = new TileVM(s);
-                _tiles.Add(vm);
-                _tileById[s.Id] = vm;
-            }
+            SyncTiles(arr);
 
             var cur = items.First(i => i.Key == _category);
             TitleText.Text = cur.Title;
@@ -385,16 +384,83 @@ namespace DazzlePad.Views
 
         void Catalog_Click(object sender, RoutedEventArgs e)
         {
-            _category = CatalogKey;
-            Rebuild();
-            Catalog.Activate();
+            OpenCategory(CatalogKey);
         }
 
         void CatList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_rebuildingCats || sender is not ListBox lb || lb.SelectedItem is not CategoryItem c) return;
-            _category = c.Key;
+            OpenCategory(c.Key);
+        }
+
+        /// <summary>Разделы сверху вниз, как в боковой панели.</summary>
+        List<string> CategoryOrder()
+        {
+            var l = new List<string> { CategoryItem.All, Library.ReplayCategory, CatalogKey };
+            l.AddRange(Lib.Categories.Where(c => c != Library.ReplayCategory));
+            return l;
+        }
+
+        /// <summary>Перейти в раздел: новые пэды въезжают с той стороны, куда двигались по списку.</summary>
+        void OpenCategory(string key)
+        {
+            if (key == _category) return;
+            var order = CategoryOrder();
+            int dir = order.IndexOf(key) >= order.IndexOf(_category) ? 1 : -1;
+            _category = key;
             Rebuild();
+            if (key == CatalogKey) { Catalog.Activate(); return; }
+            Scroll.ScrollToTop();
+            if (TilePanel.MotionOff) return;
+            var t = new TranslateTransform();
+            Tiles.RenderTransform = t;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22 * dir, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            Tiles.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
+        }
+
+        void StepCategory(int d)
+        {
+            var order = CategoryOrder();
+            OpenCategory(order[(order.IndexOf(_category) + d + order.Count) % order.Count]);
+        }
+
+        readonly ObservableCollection<CategoryItem> _cats = new();
+
+        void SyncCategories(List<CategoryItem> mine)
+        {
+            if (UserList.ItemsSource != _cats) UserList.ItemsSource = _cats;
+            while (_cats.Count > mine.Count) _cats.RemoveAt(_cats.Count - 1);
+            for (int i = 0; i < mine.Count; i++)
+                if (i == _cats.Count) _cats.Add(mine[i]);
+                else if (!_cats[i].LooksLike(mine[i])) _cats[i] = mine[i];
+                else mine[i] = _cats[i];   // не поменялось — оставляем прежний элемент, чтобы панель не мигала
+        }
+
+        /// <summary>Привести пэды к новому списку: оставшиеся переезжают на место, а не создаются заново.</summary>
+        void SyncTiles(List<Sound> arr)
+        {
+            var next = arr.Select(s => _tileById.TryGetValue(s.Id, out var vm) && ReferenceEquals(vm.Sound, s) ? vm : new TileVM(s)).ToList();
+            int kept = next.Count(vm => _tileById.TryGetValue(vm.Id, out var old) && old == vm);
+            if (kept * 2 < Math.Max(_tiles.Count, next.Count))
+            {
+                _tiles.Clear();
+                foreach (var vm in next) _tiles.Add(vm);
+            }
+            else
+            {
+                var stay = new HashSet<TileVM>(next);
+                for (int i = _tiles.Count - 1; i >= 0; i--) if (!stay.Contains(_tiles[i])) _tiles.RemoveAt(i);
+                for (int i = 0; i < next.Count; i++)
+                {
+                    if (i < _tiles.Count && _tiles[i] == next[i]) continue;
+                    int from = _tiles.IndexOf(next[i]);
+                    if (from >= 0) _tiles.Move(from, i); else _tiles.Insert(i, next[i]);
+                }
+                foreach (var vm in _tiles) vm.Refresh();
+            }
+            _tileById.Clear();
+            foreach (var vm in _tiles) _tileById[vm.Id] = vm;
         }
 
         void Group_Toggled(object sender, RoutedEventArgs e)
@@ -460,8 +526,9 @@ namespace DazzlePad.Views
 
         void Tile_LeftUp(object sender, MouseButtonEventArgs e)
         {
-            _dragVm = null;
-            if ((sender as FrameworkElement)?.DataContext is not TileVM vm) return;
+            bool ours = _pressVm != null;
+            ReleasePress();
+            if (!ours || (sender as FrameworkElement)?.DataContext is not TileVM vm) return;
             if (Audio.IsPlaying(vm.Id) && S.Retrigger != "overlap") Audio.StopKey(vm.Id);
             else PlaySound(vm.Sound);
         }
@@ -514,6 +581,16 @@ namespace DazzlePad.Views
                 if (!string.IsNullOrWhiteSpace(name)) { s.Category = name.Trim(); Lib.Commit(); }
             }));
             m.Items.Add(move);
+            if (CanReorder)
+            {
+                var place = new MenuItem { Header = Ui.Label("arrow-up-down", "Порядок") };
+                void Shift(string title, Func<int, int, int> to) => place.Items.Add(Item(title, () => ShiftTile(vm, to)));
+                Shift("В начало", (_, _) => 0);
+                Shift("Раньше на одно место", (i, _) => i - 1);
+                Shift("Позже на одно место", (i, _) => i + 1);
+                Shift("В конец", (_, n) => n - 1);
+                m.Items.Add(place);
+            }
 
             m.Items.Add(new Separator());
             m.Items.Add(Item(Ui.Label("folder-open", "Показать в папке"), () => ShowInFolder(s.FullPath)));
@@ -600,7 +677,8 @@ namespace DazzlePad.Views
             ApplyViewMode();
             UserGroup.IsExpanded = S.SideUserExpanded;
             UpdatePlayerButtons();
-            if (changed.Contains(nameof(AppSettings.ReplayBufferSec))) App.Audio.Start();
+            Audio.Hooks.ApplyRoutes();
+            if (changed.Contains(nameof(AppSettings.ReplayBufferSec)) || changed.Contains(nameof(AppSettings.ReplayOwnSounds))) App.Audio.Start();
             else System.Threading.Tasks.Task.Run(() => { try { App.Audio.Replay.SyncApps(); } catch { } });
             Rebuild();
             Notify("Настройки обновлены с другого компьютера");
@@ -620,185 +698,6 @@ namespace DazzlePad.Views
             S.ViewMode = mode;
             S.Save();
             ApplyViewMode();
-        }
-
-        // ================================================================ перетаскивание: порядок звуков
-        TileVM? _dropVm;
-
-        bool CanReorder => _category != Library.ReplayCategory && SearchBox.Text.Trim().Length == 0;
-
-        void ClearReorderMark()
-        {
-            if (_dropVm != null) { _dropVm.DropBefore = false; _dropVm.DropAfter = false; }
-            _dropVm = null;
-        }
-
-        /// <summary>Куда встанет звук: до или после того, над которым мышь (плитки — по горизонтали, список — по вертикали).</summary>
-        bool DropAfterPoint(FrameworkElement el, DragEventArgs e)
-        {
-            var p = e.GetPosition(el);
-            return S.ViewMode == "list" ? p.Y > el.ActualHeight / 2 : p.X > el.ActualWidth / 2;
-        }
-
-        void Tile_DragOver(object sender, DragEventArgs e)
-        {
-            var id = DraggedSoundId(e);
-            if (id == null) return;   // файлы из проводника — пусть обрабатывает окно
-            var el = (FrameworkElement)sender;
-            var vm = el.DataContext as TileVM;
-            e.Handled = true;
-            if (vm == null || vm.Id == id || !CanReorder)
-            {
-                ClearReorderMark();
-                e.Effects = DragDropEffects.None;
-                return;
-            }
-            bool after = DropAfterPoint(el, e);
-            if (_dropVm != vm) ClearReorderMark();
-            _dropVm = vm;
-            vm.DropBefore = !after;
-            vm.DropAfter = after;
-            e.Effects = DragDropEffects.Move;
-        }
-
-        void Tile_DragLeave(object sender, DragEventArgs e)
-        {
-            if ((sender as FrameworkElement)?.DataContext == _dropVm) ClearReorderMark();
-        }
-
-        void Tile_Drop(object sender, DragEventArgs e)
-        {
-            var id = DraggedSoundId(e);
-            if (id == null) return;
-            e.Handled = true;
-            var el = (FrameworkElement)sender;
-            bool after = DropAfterPoint(el, e);
-            ClearReorderMark();
-            if (!CanReorder || el.DataContext is not TileVM vm) return;
-            var s = Lib.Get(id);
-            if (s == null || s.Id == vm.Id) return;
-            if (s.Favorite != vm.Sound.Favorite)
-            {
-                string msg = s.Favorite ? "Избранные всегда сверху — снимите звёздочку, чтобы переставить ниже"
-                                        : "Наверху избранные — отметьте звук звёздочкой, чтобы поставить его туда";
-                // после окончания перетаскивания (иначе подсказка перетаскивания сразу спрячет сообщение)
-                Dispatcher.BeginInvoke(new Action(() => Notify(msg)), System.Windows.Threading.DispatcherPriority.Background);
-            }
-            Lib.Move(s, vm.Sound, after);
-        }
-
-        // ================================================================ перетаскивание звуков на категории
-        const string SoundFormat = "DazzlePad.SoundId";
-        Point _dragStart;
-        TileVM? _dragVm;
-        ListBoxItem? _dropItem;
-
-        void Tile_LeftDown(object sender, MouseButtonEventArgs e)
-        {
-            _dragStart = e.GetPosition(this);
-            _dragVm = (sender as FrameworkElement)?.DataContext as TileVM;
-        }
-
-        void Tile_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton != MouseButtonState.Pressed || _dragVm == null) return;
-            var p = e.GetPosition(this);
-            if (Math.Abs(p.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance * 3 &&
-                Math.Abs(p.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance * 3) return;
-            var vm = _dragVm;
-            _dragVm = null;
-            ShowDragHint(CanReorder ? $"«{vm.Name}»: отпустите на другом звуке — поменяется порядок, на категории слева — переедет туда"
-                                    : $"Перетащите «{vm.Name}» на категорию слева");
-            try { DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(SoundFormat, vm.Id), DragDropEffects.Move); }
-            finally
-            {
-                ClearDropHighlight();
-                ClearReorderMark();
-                HideDragHint();
-            }
-        }
-
-        void ShowDragHint(string text)
-        {
-            ToastText.Text = text;
-            Toast.BeginAnimation(OpacityProperty, null);
-            Toast.Opacity = 1;
-        }
-
-        void HideDragHint()
-        {
-            Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(250)));
-        }
-
-        static string? DraggedSoundId(DragEventArgs e) =>
-            e.Data.GetDataPresent(SoundFormat) ? e.Data.GetData(SoundFormat) as string : null;
-
-        void ClearDropHighlight()
-        {
-            if (_dropItem != null) _dropItem.Tag = null;
-            _dropItem = null;
-        }
-
-        ListBoxItem? ItemUnder(object sender, DragEventArgs e) =>
-            sender is ListBox lb && e.OriginalSource is DependencyObject d ? ItemsControl.ContainerFromElement(lb, d) as ListBoxItem : null;
-
-        void Cat_DragOver(object sender, DragEventArgs e)
-        {
-            var item = DraggedSoundId(e) != null ? ItemUnder(sender, e) : null;
-            if (item != _dropItem)
-            {
-                ClearDropHighlight();
-                if (item != null) { item.Tag = "drop"; _dropItem = item; }
-            }
-            e.Effects = item != null ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        void Cat_DragLeave(object sender, DragEventArgs e) => ClearDropHighlight();
-
-        void Cat_Drop(object sender, DragEventArgs e)
-        {
-            var id = DraggedSoundId(e);
-            var item = ItemUnder(sender, e);
-            ClearDropHighlight();
-            e.Handled = true;
-            if (id == null || item?.DataContext is not CategoryItem c) return;
-            var s = Lib.Get(id);
-            if (s == null) return;
-            switch (c.Key)
-            {
-                case CategoryItem.All:
-                    if (s.Category.Length == 0) return;
-                    s.Category = "";
-                    Notify($"«{s.Name}» теперь без категории");
-                    break;
-                default:
-                    if (s.Category == c.Key) return;
-                    s.Category = c.Key;
-                    Notify($"«{s.Name}» теперь в «{c.Title}»");
-                    break;
-            }
-            Lib.Commit();
-        }
-
-        void AddCat_DragOver(object sender, DragEventArgs e)
-        {
-            e.Effects = DraggedSoundId(e) != null ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        void AddCat_Drop(object sender, DragEventArgs e)
-        {
-            e.Handled = true;
-            var id = DraggedSoundId(e);
-            var s = id != null ? Lib.Get(id) : null;
-            if (s == null) return;
-            var name = InputDialog.Ask(this, "Новая категория", $"Куда переместить «{s.Name}»", "");
-            if (string.IsNullOrWhiteSpace(name)) return;
-            s.Category = name.Trim();
-            Lib.AddCategory(s.Category);
-            Lib.Commit();
-            Notify($"«{s.Name}» теперь в «{s.Category}»");
         }
 
         // ================================================================ откат
@@ -863,6 +762,7 @@ namespace DazzlePad.Views
             foreach (var s in Lib.Sounds) Add(s.Hotkey, "sound:" + s.Id);
             _bindings = map;
             ReplayHkText.Text = BuildReplayHint();
+            RadialBtn.ToolTip = "Круговое меню: быстро выбрать звук движением мыши" + (Hotkey.Pretty(S.HkRadial) is { Length: > 0 } r ? $"\nВ игре держите {r}, наведите и отпустите" : "");
         }
 
         /// <summary>Кто уже использует это сочетание (кроме указанного звука/действия).</summary>
@@ -907,6 +807,7 @@ namespace DazzlePad.Views
                     case "quickplay": QuickReplay(true); break;
                     case "overlay": Overlay.TogglePanel(this); break;
                     case "gallery": OpenGallery(); break;
+                    case "radial": RadialMenu.Open(this, hk); break;
                     case "ptoggle": PlayerToggle(); break;
                     case "pnext": PlayerNext(false); break;
                     case "pprev": PlayerPrev(); break;
@@ -937,6 +838,16 @@ namespace DazzlePad.Views
             {
                 SearchBox.Focus();
                 SearchBox.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && Dragging)
+            {
+                CancelDrag();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Tab && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                StepCategory(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
                 e.Handled = true;
             }
             else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused)
@@ -1106,6 +1017,24 @@ namespace DazzlePad.Views
             Notify(added.Count > 0 ? $"Добавлено: {Plural(added.Count)}" : "Не нашлось поддерживаемых аудиофайлов");
         }
 
+        void Radial_Click(object sender, RoutedEventArgs e) => RadialMenu.Open(this, null);
+
+        System.Windows.Controls.Primitives.Popup? _routePopup;
+
+        void Route_Click(object sender, RoutedEventArgs e)
+        {
+            var panel = new RoutingPanel(this, stacked: true) { Width = 440 };
+            var card = new Border { Child = panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 18, 14, 12), BorderThickness = new Thickness(1) };
+            card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "DialogBorderBrush");
+            card.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextBrush");
+            _routePopup = new System.Windows.Controls.Primitives.Popup
+            {
+                Child = card, PlacementTarget = RouteBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, VerticalOffset = 8,
+                StaysOpen = false, AllowsTransparency = true, IsOpen = true,
+            };
+        }
+
         void Capture_Click(object sender, RoutedEventArgs e) =>
             QuickReplay(false, double.Parse((string)((FrameworkElement)sender).Tag));
 
@@ -1146,7 +1075,16 @@ namespace DazzlePad.Views
                 if (_category == c.Key) _category = name.Trim();
                 Lib.RenameCategory(c.Key, name);
             }));
-            m.Items.Add(Item(Ui.Label("palette", "Значок…"), () => LookPickers.PickCategoryIcon(this, c.Key)));
+            m.Items.Add(Item(Ui.Label("palette", "Значок и цвет…"), () => LookPickers.PickCategoryIcon(this, c.Key)));
+            int at = _cats.IndexOf(c);
+            void MoveCat(string title, int to)
+            {
+                var mi = Item(title, () => { var l = _cats.Select(x => x.Key).ToList(); l.RemoveAt(at); l.Insert(to, c.Key); Lib.SetCategoryOrder(l); });
+                mi.IsEnabled = to >= 0 && to < _cats.Count;
+                m.Items.Add(mi);
+            }
+            MoveCat("Выше", at - 1);
+            MoveCat("Ниже", at + 1);
             m.Items.Add(Item(Ui.Label("trash-2", "Удалить категорию"), () =>
             {
                 if (Dlg.Confirm(this, "Сами звуки останутся в библиотеке, просто без категории.", $"Удалить категорию «{c.Key}»?", "Удалить", danger: true))

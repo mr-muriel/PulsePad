@@ -13,6 +13,44 @@ using DazzlePad.Core;
 
 namespace DazzlePad.Views
 {
+    /// <summary>Фильтры оверлея: категория, дата, длительность, источник, избранное, клавиша. Действуют вместе.</summary>
+    public sealed class SoundFilter
+    {
+        public string Category = Library.ReplayCategory;   // "" — все, "*none" — без категории
+        public string Date = "", Length = "", Source = "";
+        public bool Favorite, Hotkey;
+
+        public static readonly (string id, string title)[] Dates =
+            { ("", "За всё время"), ("today", "Сегодня"), ("yesterday", "Вчера"), ("week", "За неделю"), ("month", "За месяц") };
+        public static readonly (string id, string title)[] Lengths =
+            { ("", "Любая длина"), ("s", "До 5 секунд"), ("m", "5–30 секунд"), ("l", "Дольше 30 секунд") };
+
+        public bool Active => Date.Length > 0 || Length.Length > 0 || Source.Length > 0 || Favorite || Hotkey;
+
+        public void Reset() { Date = Length = Source = ""; Favorite = Hotkey = false; }
+
+        public bool InCategory(Sound s) => Category switch { "" => true, "*none" => s.Category.Length == 0, _ => s.Category == Category };
+
+        public IEnumerable<Sound> Apply(IEnumerable<Sound> all, string search)
+        {
+            var q = search.Trim();
+            var today = DateTime.Today;
+            return all.Where(s => InCategory(s)
+                && (q.Length == 0 || s.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                && Date switch
+                {
+                    "today" => s.Added.Date == today,
+                    "yesterday" => s.Added.Date == today.AddDays(-1),
+                    "week" => s.Added > DateTime.Now.AddDays(-7),
+                    "month" => s.Added > DateTime.Now.AddMonths(-1),
+                    _ => true,
+                }
+                && Length switch { "s" => s.Duration < 5, "m" => s.Duration is >= 5 and <= 30, "l" => s.Duration > 30, _ => true }
+                && (Source.Length == 0 || s.Stems.Any(x => string.Equals(x.Title, Source, StringComparison.OrdinalIgnoreCase)))
+                && (!Favorite || s.Favorite) && (!Hotkey || s.Hotkey.Length > 0));
+        }
+    }
+
     /// <summary>Общее для галереи откатов (окно и оверлей): фильтры, сортировка как в NVIDIA App, миниатюра волны.</summary>
     public static class ReplayGallery
     {
@@ -42,7 +80,10 @@ namespace DazzlePad.Views
                 "fav" => all.Where(s => s.Favorite),
                 _ => all,
             };
-            return (sort switch
+            return Sort(all, sort).ToList();
+        }
+
+        public static IEnumerable<Sound> Sort(IEnumerable<Sound> all, string sort) => sort switch
             {
                 "old" => all.OrderBy(s => s.Added),
                 "name" => all.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ThenByDescending(s => s.Added),
@@ -50,8 +91,7 @@ namespace DazzlePad.Views
                 "short" => all.OrderBy(s => s.Duration).ThenByDescending(s => s.Added),
                 "fav" => all.OrderByDescending(s => s.Favorite).ThenByDescending(s => s.Added),
                 _ => all.OrderByDescending(s => s.Added),
-            }).ToList();
-        }
+            };
 
         public static string DayLabel(DateTime d) =>
             d == DateTime.Today ? "Сегодня" : d == DateTime.Today.AddDays(-1) ? "Вчера" : d.ToString("d MMMM, dddd");
