@@ -353,7 +353,7 @@ namespace DazzlePad.Views
             if (q.Length > 0) list = list.Where(s => s.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
             // избранное — всегда первыми (★ на плитке); дальше — порядок, который вы задали перетаскиванием
             list = _category == Library.ReplayCategory
-                ? list.OrderByDescending(s => s.Favorite).ThenByDescending(s => s.Added)
+                ? list.OrderByDescending(s => s.Favorite).ThenByDescending(s => s.ReplayKey)   // по дате, пока не переставили руками
                 : list.OrderByDescending(s => s.Favorite);   // OrderBy устойчивый: внутри групп порядок библиотеки
             var arr = list.ToList();
             KeepDragged(arr);
@@ -589,6 +589,11 @@ namespace DazzlePad.Views
                 Shift("Раньше на одно место", (i, _) => i - 1);
                 Shift("Позже на одно место", (i, _) => i + 1);
                 Shift("В конец", (_, n) => n - 1);
+                if (_category == Library.ReplayCategory && Lib.Sounds.Any(x => x.ReplayPos != 0))
+                {
+                    place.Items.Add(new Separator());
+                    place.Items.Add(Item("Вернуть все откаты по дате", Lib.ResetReplayOrder));
+                }
                 m.Items.Add(place);
             }
 

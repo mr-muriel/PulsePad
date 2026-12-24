@@ -62,7 +62,7 @@ namespace DazzlePad.Views
             foreach (var c in lib.Categories.Where(c => c != Library.ReplayCategory))
                 Add(c, c, CategoryLook.Of(c), lib.Sounds.Where(s => s.Category == c).OrderByDescending(s => s.Favorite));
             Add("*none", "Без категории", Theme("library", "AccentColor"), lib.Sounds.Where(s => s.Category.Length == 0).OrderByDescending(s => s.Favorite));
-            Add("*replay", "Откаты", Theme("history", "Accent2Color"), lib.Sounds.Where(s => s.IsReplay).OrderByDescending(s => s.Added).Take(Slots * 3));
+            Add("*replay", "Откаты", Theme("history", "Accent2Color"), lib.Sounds.Where(s => s.IsReplay).OrderByDescending(s => s.ReplayKey).Take(Slots * 3));
             return res;
         }
 

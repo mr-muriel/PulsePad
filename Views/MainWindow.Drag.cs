@@ -44,8 +44,8 @@ namespace DazzlePad.Views
         readonly DispatcherTimer _dragTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
         bool _dragTimerReady;
 
-        /// <summary>Порядок можно менять в своих категориях и во «Все звуки»; откаты идут по времени, поиск — по запросу.</summary>
-        bool CanReorder => _category != Library.ReplayCategory && _category != CatalogKey && SearchBox.Text.Trim().Length == 0;
+        /// <summary>Порядок можно менять в своих категориях во «Все звуки» и в «Откатах» (там новые всё равно встают сверху); поиск — по запросу.</summary>
+        bool CanReorder => _category != CatalogKey && SearchBox.Text.Trim().Length == 0;
 
         // ---------------------------------------------------------------- нажатие
         void Tile_LeftDown(object sender, MouseButtonEventArgs e)
