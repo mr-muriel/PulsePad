@@ -11,7 +11,7 @@
     <RootNamespace>PulsePadSetup</RootNamespace>
     <ApplicationIcon>..\Assets\pulsepad.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>5.1.0</Version>
+    <Version>5.1.2</Version>
     <Product>PulsePad</Product>
     <Description>Установка PulsePad</Description>
     <GenerateResourceUsePreserializedResources>false</GenerateResourceUsePreserializedResources>
