@@ -171,6 +171,7 @@ namespace DazzlePad.Views
         {
             if (i == _at) return;
             _at = i;
+            _hot = -1;   // в новой категории под курсором может не быть звука; выбор пересчитает ближайший OnTick
             App.Settings.RadialDeck = Now.Key;
             Array.Clear(_lift);
             if (TilePanel.MotionOff) _spin = DeckAt;
@@ -250,7 +251,9 @@ namespace DazzlePad.Views
             if (_open == this) _open = null;
             App.Settings.Save();
             if (_fromGame && IsActive && _back != IntPtr.Zero) SetForegroundWindow(_back);   // вернуть управление игре
-            if (play != null) _main.PlaySound(play, onlyMe);
+            // повторный выбор играющего звука его останавливает, какой бы ни была настройка «Повторное нажатие»
+            if (play != null && App.Audio.IsPlaying(play.Id)) App.Audio.StopKey(play.Id);
+            else if (play != null) _main.PlaySound(play, onlyMe);
             Dispatcher.BeginInvoke(new Action(Close));
         }
 
@@ -368,7 +371,7 @@ namespace DazzlePad.Views
                                 top += 14;
                             }
                         }
-                        else Mark(dc, on ? new("volume-2", "", Palette.Brush(hue)) : s.IsReplay ? new("history", "", Palette.Brush(hue)) : MarkOf(s, stop), new Point(c.X, top + 11), 21);
+                        else Mark(dc, on ? new(i == _m._hot ? "stop-fill" : "volume-2", "", Palette.Brush(hue)) : s.IsReplay ? new("history", "", Palette.Brush(hue)) : MarkOf(s, stop), new Point(c.X, top + 11), 21);
                         // у верхних и нижних секторов места по ширине больше
                         var name = Text(s.Name, 13.5, text, FontWeights.SemiBold, 122, 2);
                         dc.DrawText(name, new Point(c.X - 61, top + 28));
@@ -382,11 +385,11 @@ namespace DazzlePad.Views
 
                 // центр: что выбрано и что будет
                 dc.DrawEllipse(Res("PanelBrush"), null, center, Inner - 4, Inner - 4);
-                if (_m._hot >= 0)
+                if (_m._hot >= 0 && _m._hot < stop.Sounds.Count)
                 {
                     var s = stop.Sounds[_m._hot];
                     var n = Text(s.Name, 16, text, FontWeights.SemiBold, 150, 3);
-                    var d = Text(MainWindow.Fmt(s.Duration), 13, muted, FontWeights.Normal, 150, 1);
+                    var d = Text(playing.ContainsKey(s.Id) ? "Остановить" : MainWindow.Fmt(s.Duration), 13, muted, FontWeights.Normal, 150, 1);
                     double y = center.Y - (n.Height + d.Height + 4) / 2;
                     dc.DrawText(n, new Point(center.X - 75, y));
                     dc.DrawText(d, new Point(center.X - 75, y + n.Height + 4));
