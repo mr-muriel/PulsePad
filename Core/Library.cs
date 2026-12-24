@@ -38,6 +38,12 @@ namespace DazzlePad.Core
         public string Color { get; set; } = "";         // свой цвет плитки (#RRGGBB); пусто — цвет категории
         public string Cover { get; set; } = "";         // обложка: путь относительно папки библиотеки (covers\…)
 
+        public long ReplayPos { get; set; }             // место среди откатов, если его двигали; 0 — по дате
+
+        /// <summary>Откаты идут от большего к меньшему. Новый откат всегда свежее, поэтому встаёт сверху и при ручном порядке.</summary>
+        [JsonIgnore]
+        public long ReplayKey => ReplayPos != 0 ? ReplayPos : Added.Ticks;
+
         [JsonIgnore]
         public string FullPath => Path.IsPathRooted(File) ? File : Path.Combine(Paths.Lib, File);
 
@@ -615,11 +621,35 @@ namespace DazzlePad.Core
             Commit();
         }
 
+        /// <summary>Место отката — число между соседями. Если между ними уже нет места, верхние чуть сдвигаются.</summary>
+        void PlaceReplay(Sound s, Sound? neighbor, bool after)
+        {
+            var list = Sounds.Where(x => x.IsReplay && x.Favorite == s.Favorite && !ReferenceEquals(x, s)).OrderByDescending(x => x.ReplayKey).ToList();
+            int at = neighbor == null ? -1 : list.IndexOf(neighbor);
+            if (at < 0) return;
+            if (after) at++;
+            long below = at < list.Count ? list[at].ReplayKey : list[^1].ReplayKey - 2 * TimeSpan.TicksPerMinute;
+            // выше верхнего — на миг новее него: следующий сохранённый откат всё равно встанет первым
+            long above = at > 0 ? list[at - 1].ReplayKey : below + 2 * TimeSpan.TicksPerMillisecond;
+            s.ReplayPos = below + Math.Max(1, (above - below) / 2);
+            long floor = s.ReplayPos;
+            for (int i = at - 1; i >= 0 && list[i].ReplayKey <= floor; i--) list[i].ReplayPos = ++floor;
+        }
+
+        /// <summary>Вернуть откатам порядок по дате.</summary>
+        public void ResetReplayOrder()
+        {
+            foreach (var x in Sounds) x.ReplayPos = 0;
+            Commit();
+        }
+
         /// <summary>Переложить звук в категорию и поставить рядом с другим (neighbor = null — порядок не меняется).</summary>
         public void Place(Sound s, string category, Sound? neighbor, bool after)
         {
             if (!Sounds.Contains(s)) return;
             s.Category = category;
+            if (category == ReplayCategory) { PlaceReplay(s, neighbor, after); Commit(); return; }
+            s.ReplayPos = 0;
             if (neighbor != null && !ReferenceEquals(neighbor, s) && Sounds.Contains(neighbor))
             {
                 Sounds.Remove(s);
